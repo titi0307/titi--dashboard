@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Titi每日工作台</title>
+
+<!-- PWA Meta -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Titi工作台">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7b2ff7">
+<meta name="description" content="Titi每日工作台 - 人生管理系统">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root{
+  --blue:#7b2ff7; --green:#34c759; --orange:#ff9500; --pink:#ff375f;
+  --purple:#7b2ff7; --cyan:#5ac8fa; --indigo:#5856d6;
+  --primary:#7b2ff7;
+  --bg:#f2f2f7; --card:#ffffff; --text:#1d1d1f; --text2:#8e8e93;
+  --border:#d1d1d6; --radius:16px; --shadow:0 2px 12px rgba(0,0,0,0.06);
+  --sidebar-w:220px;
+}
+html,body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--bg); color:var(--text); height:100%; overflow:hidden; }
+button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+input,textarea,select{ font-family:inherit; }
+::-webkit-scrollbar{ width:6px; height:6px; }
+::-webkit-scrollbar-thumb{ background:#c7c7cc; border-radius:3px; }
+::-webkit-scrollbar-track{ background:transparent; }
+
+/* Sidebar */
+.sidebar{ position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-w); background:rgba(255,255,255,0.82); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-right:1px solid var(--border); display:flex; flex-direction:column; z-index:100; }
+.sidebar-header{ padding:24px 20px 16px; }
+.sidebar-header h1{ font-size:20px; font-weight:700; background:linear-gradient(135deg,var(--primary),var(--purple)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.sidebar-header p{ font-size:12px; color:var(--text2); margin-top:2px; }
+.nav-list{ flex:1; overflow-y:auto; padding:8px 12px; }
+.nav-item{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; font-size:14px; font-weight:500; color:var(--text); transition:all 0.15s; margin-bottom:2px; }
+.nav-item:hover{ background:rgba(0,0,0,0.04); }
+.nav-item.active{ background:var(--primary); color:#fff; }
+.nav-item .icon{ font-size:18px; width:24px; text-align:center; }
+.nav-divider{ height:1px; background:var(--border); margin:8px 12px; }
+.sidebar-footer{ padding:12px; display:flex; gap:8px; }
+.sidebar-footer button{ flex:1; padding:8px; border-radius:10px; font-size:12px; font-weight:600; background:rgba(0,0,0,0.05); }
+.sidebar-footer button:hover{ background:rgba(0,0,0,0.1); }
+
+/* Main */
+.main{ margin-left:var(--sidebar-w); height:100vh; overflow-y:auto; }
+.content{ padding:24px 32px; max-width:1000px; margin:0 auto; }
+.page-header{ margin-bottom:24px; }
+.page-header h2{ font-size:28px; font-weight:700; }
+.page-header p{ font-size:14px; color:var(--text2); margin-top:4px; }
+.page{ display:none; }
+.page.active{ display:block; }
+
+/* Card */
+.card{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-bottom:16px; }
+.card-title{ font-size:16px; font-weight:600; margin-bottom:12px; }
+
+/* Buttons */
+.btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; font-size:14px; font-weight:600; background:var(--primary); color:#fff; transition:transform 0.1s; }
+.btn:hover{ transform:scale(1.02); }
+.btn:active{ transform:scale(0.98); }
+.btn-sm{ padding:6px 12px; font-size:12px; }
+.btn-green{ background:var(--green); }
+.btn-orange{ background:var(--orange); }
+.btn-pink{ background:var(--pink); }
+.btn-outline{ background:transparent; color:var(--primary); border:1px solid var(--primary); }
+.btn-danger{ background:var(--pink); }
+
+/* Inputs */
+.input, .select, textarea{ width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:10px; font-size:14px; background:#fff; transition:border-color 0.15s; }
+.input:focus, .select:focus, textarea:focus{ outline:none; border-color:var(--primary); }
+textarea{ resize:vertical; min-height:60px; }
+.label{ font-size:12px; font-weight:600; color:var(--text2); margin-bottom:4px; display:block; }
+
+/* Stats grid */
+.stats-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+.stat-card{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; text-align:center; }
+.stat-value{ font-size:24px; font-weight:700; }
+.stat-label{ font-size:12px; color:var(--text2); margin-top:2px; }
+
+/* Row */
+.row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.row > *{ flex:1; min-width:120px; }
+
+/* Priority */
+.priority-high{ color:var(--pink); }
+.priority-mid{ color:var(--orange); }
+.priority-low{ color:var(--green); }
+.tag{ display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:600; }
+.tag-high{ background:rgba(255,55,95,0.12); color:var(--pink); }
+.tag-mid{ background:rgba(255,149,0,0.12); color:var(--orange); }
+.tag-low{ background:rgba(52,199,89,0.12); color:var(--green); }
+
+/* Checkbox */
+.cb{ width:22px; height:22px; border-radius:6px; border:2px solid var(--border); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.cb.checked{ background:var(--green); border-color:var(--green); color:#fff; }
+.cb.checked::after{ content:"✓"; font-size:14px; }
+
+/* Todo item */
+.todo-item{ display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; background:#f5f5f7; margin-bottom:8px; }
+.todo-item.done .todo-text{ text-decoration:line-through; color:var(--text2); }
+.todo-text{ flex:1; font-size:14px; }
+.todo-actions{ display:flex; gap:4px; }
+
+/* Progress bar */
+.progress{ height:8px; background:#e5e5ea; border-radius:4px; overflow:hidden; }
+.progress-fill{ height:100%; background:linear-gradient(90deg,var(--green),var(--cyan)); border-radius:4px; transition:width 0.3s; }
+
+/* Heatmap */
+.heatmap{ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.heat-cell{ aspect-ratio:1; border-radius:6px; background:#e5e5ea; display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--text2); }
+.heat-1{ background:#d4f4dd; } .heat-2{ background:#a8e8b9; } .heat-3{ background:#6ddc8f; } .heat-4{ background:#34c759; color:#fff; }
+
+/* AI Float */
+.ai-float{ position:fixed; bottom:24px; right:24px; width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,var(--purple),var(--indigo)); color:#fff; font-size:26px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(175,82,222,0.4); z-index:1000; cursor:pointer; transition:transform 0.15s; }
+.ai-float:hover{ transform:scale(1.08); }
+.ai-panel{ position:fixed; bottom:90px; right:24px; width:360px; max-width:calc(100vw - 48px); background:#fff; border-radius:var(--radius); box-shadow:0 8px 32px rgba(0,0,0,0.15); z-index:1000; overflow:hidden; display:none; }
+.ai-panel.show{ display:block; }
+.ai-panel-header{ padding:14px 18px; border-bottom:1px solid var(--border); font-weight:600; }
+.ai-panel textarea{ border:none; border-radius:0; padding:14px 18px; font-size:14px; min-height:80px; }
+.ai-hint{ padding:8px 18px; font-size:12px; color:var(--text2); }
+.ai-panel-footer{ padding:12px 18px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+
+/* Modal */
+.modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:2000; display:none; align-items:center; justify-content:center; }
+.modal-overlay.show{ display:flex; }
+.modal{ background:#fff; border-radius:20px; max-width:600px; width:90%; max-height:80vh; overflow-y:auto; padding:28px; }
+.modal h3{ font-size:20px; margin-bottom:16px; }
+.modal-close{ position:sticky; top:0; float:right; font-size:22px; line-height:1; }
+
+/* Fullscreen timer */
+.fs-timer{ position:fixed; inset:0; background:#1c1c1e; z-index:3000; display:none; flex-direction:column; align-items:center; justify-content:center; }
+.fs-timer.show{ display:flex; }
+.fs-time{ font-size:120px; font-weight:200; color:#fff; letter-spacing:-4px; position:relative; z-index:10; }
+.fs-label{ color:rgba(255,255,255,0.5); font-size:18px; margin-top:8px; position:relative; z-index:10; }
+.fs-exit{ position:fixed; top:24px; right:24px; padding:10px 20px; border-radius:12px; background:rgba(255,255,255,0.15); color:#fff; font-size:14px; z-index:10; }
+.fs-stop{ margin-top:32px; padding:12px 32px; border-radius:14px; background:var(--pink); color:#fff; font-size:16px; z-index:10; position:relative; }
+#sunCanvas{ position:absolute; inset:0; z-index:1; }
+
+/* Charts */
+.chart-wrap{ position:relative; height:260px; }
+
+/* Date nav */
+.date-nav{ display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+.date-nav input{ max-width:160px; }
+.date-nav .date-label{ font-weight:600; font-size:15px; }
+
+/* Badge */
+.badge{ display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; background:rgba(123,47,247,0.1); color:var(--primary); font-weight:600; }
+
+/* Record list */
+.record-item{ display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:10px; background:#f5f5f7; margin-bottom:6px; font-size:13px; }
+.record-item .left{ display:flex; align-items:center; gap:8px; }
+.record-item .amt{ font-weight:600; }
+
+/* Mood emoji */
+.mood-picker{ display:flex; gap:8px; margin-bottom:12px; }
+.mood-btn{ font-size:28px; padding:8px 12px; border-radius:12px; background:#f5f5f7; cursor:pointer; transition:transform 0.1s; }
+.mood-btn:hover{ transform:scale(1.1); }
+.mood-btn.selected{ background:var(--primary); }
+
+/* Tabs */
+.tabs{ display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+.tab{ padding:6px 14px; border-radius:10px; font-size:13px; font-weight:600; background:rgba(0,0,0,0.05); cursor:pointer; }
+.tab.active{ background:var(--primary); color:#fff; }
+
+/* Book card */
+.book-card{ display:flex; flex-direction:column; gap:8px; padding:16px; border-radius:14px; background:#f5f5f7; margin-bottom:10px; }
+.book-title{ font-size:16px; font-weight:600; }
+
+/* Travel card */
+.travel-card{ border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:12px; }
+.travel-card h4{ font-size:17px; margin-bottom:4px; }
+.travel-card .meta{ font-size:13px; color:var(--text2); }
+
+/* IELTS module */
+.ielts-submodule{ display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+.ielts-sub{ padding:6px 14px; border-radius:10px; font-size:13px; font-weight:600; background:rgba(0,0,0,0.05); cursor:pointer; }
+.ielts-sub.active{ background:var(--purple); color:#fff; }
+.task-row{ display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; background:#f5f5f7; margin-bottom:6px; }
+.task-row.done .task-text{ text-decoration:line-through; color:var(--text2); }
+.task-text{ flex:1; font-size:14px; }
+
+/* Food upload */
+.food-zone{ border:2px dashed var(--border); border-radius:14px; padding:32px; text-align:center; color:var(--text2); cursor:pointer; transition:border-color 0.15s; }
+.food-zone:hover{ border-color:var(--primary); }
+.food-preview{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; margin-top:12px; }
+.food-preview img{ width:100%; border-radius:10px; }
+
+/* Dubai news */
+.news-item{ padding:12px 16px; border-radius:12px; background:#f5f5f7; margin-bottom:8px; }
+.news-item .source{ display:inline-block; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:600; }
+.source-xhs{ background:rgba(255,55,95,0.12); color:var(--pink); }
+.source-dy{ background:rgba(0,0,0,0.08); color:#333; }
+.warn-box{ background:rgba(255,149,0,0.1); border-left:3px solid var(--orange); padding:12px 16px; border-radius:8px; margin-top:8px; }
+
+/* Tab navigation */
+.tab-btn{ padding:8px 14px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:12px; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
+.tab-btn.active{ background:var(--primary); color:#fff; border-color:var(--primary); }
+.tab-btn:hover:not(.active){ background:rgba(123,47,247,0.06); }
+.data-table{ width:100%; border-collapse:collapse; }
+.data-table th{ background:rgba(123,47,247,0.08); padding:8px; text-align:left; font-size:12px; border-bottom:2px solid var(--border); }
+.data-table td{ padding:8px; border-bottom:1px solid var(--border); font-size:12px; }
+.stat-card{ background:rgba(123,47,247,0.04); border-radius:10px; padding:14px; text-align:center; }
+.stat-val{ font-size:24px; font-weight:800; color:var(--primary); }
+.stat-label{ font-size:11px; color:var(--text2); margin-top:2px; }
+
+/* Responsive */
+@media(max-width:768px){
+  :root{ --sidebar-w:0px; }
+  .sidebar{ transform:translateX(-100%); transition:transform 0.2s; width:220px; }
+  .sidebar.show{ transform:translateX(0); }
+  .main{ margin-left:0; }
+  .mobile-menu-btn{ display:flex !important; }
+}
+.mobile-menu-btn{ display:none; position:fixed; top:16px; left:16px; z-index:101; width:40px; height:40px; border-radius:12px; background:#fff; box-shadow:var(--shadow); align-items:center; justify-content:center; font-size:20px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>Titi 每日工作台</h1>
+    <p>人生管理系统</p>
+  </div>
+  <nav class="nav-list" id="navList">
+    <div class="nav-item active" data-page="focus"><span class="icon">🗒️</span>每日专注计划</div>
+    <div class="nav-item" data-page="money"><span class="icon">🧾</span>记账本</div>
+    <div class="nav-item" data-page="sport"><span class="icon">🎾</span>运动打卡</div>
+    <div class="nav-item" data-page="mood"><span class="icon">📝</span>心情日记</div>
+    <div class="nav-item" data-page="book"><span class="icon">🤔</span>读书收获</div>
+    <div class="nav-item" data-page="travel"><span class="icon">🗻</span>旅行计划</div>
+    <div class="nav-item" data-page="ielts"><span class="icon">💜</span>雅思英语学习</div>
+    <div class="nav-item" data-page="food"><span class="icon">📷</span>饮食拍照</div>
+    <div class="nav-item" data-page="dubai"><span class="icon">🕌</span>迪拜留学咨询</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" data-page="weekly"><span class="icon">📊</span>周度数据分析</div>
+  </nav>
+  <div class="sidebar-footer">
+    <button onclick="exportData()">⬆ 导出</button>
+    <button onclick="document.getElementById('importFile').click()">⬇ 导入</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</aside>
+<div class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</div>
+
+<!-- Main -->
+<main class="main">
+  <div class="content">
+
+    <!-- ========== 1. 每日专注计划 ========== -->
+    <section class="page active" id="page-focus">
+      <div class="page-header">
+        <h2>🗒️ 每日专注计划</h2>
+        <p>番茄工作法 · 高效专注每一天</p>
+      </div>
+      <div class="stats-grid" id="focusStats">
+        <div class="stat-card"><div class="stat-value" id="focusTotal">0</div><div class="stat-label">今日待办</div></div>
+        <div class="stat-card"><div class="stat-value" id="focusDone">0</div><div class="stat-label">已完成</div></div>
+        <div class="stat-card"><div class="stat-value" id="focusRate">0%</div><div class="stat-label">完成率</div></div>
+        <div class="stat-card"><div class="stat-value" id="focusPomodoro">0</div><div class="stat-label">专注次数</div></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <input class="input" id="focusInput" placeholder="添加待办事项..." onkeydown="if(event.key==='Enter')addTodo()">
+          <select class="select" id="focusPriority" style="max-width:120px">
+            <option value="high">🔴 高</option>
+            <option value="mid" selected>🟡 中</option>
+            <option value="low">🟢 低</option>
+          </select>
+          <button class="btn" style="max-width:80px" onclick="addTodo()">添加</button>
+        </div>
+        <div id="todoList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">专注计时器</div>
+        <div style="text-align:center; padding:20px">
+          <div id="timerDisplay" style="font-size:64px;font-weight:200;color:var(--purple)">25:00</div>
+          <div style="color:var(--text2);margin-bottom:8px">选择待办事项，设置专注时间</div>
+          <div class="row" style="justify-content:center;max-width:500px;margin:0 auto 12px">
+            <select class="select" id="timerTodo" style="flex:0 0 auto;max-width:180px"></select>
+            <input class="input" id="timerMinutes" type="number" value="25" min="1" max="120" style="max-width:80px;text-align:center" placeholder="分钟">
+            <span style="font-size:13px;color:var(--text2)">分钟</span>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button class="btn btn-sm" style="background:var(--purple)" onclick="startTimer(true)">▶ 开始专注</button>
+            <button class="btn btn-sm btn-outline" id="btnReset" style="display:none" onclick="resetTimer()">↺ 重置</button>
+            <button class="btn btn-sm btn-green" id="btnResume" style="display:none" onclick="resumeTimer()">▶ 继续</button>
+            <button class="btn btn-sm btn-pink" id="btnStop" style="display:none" onclick="stopTimer()">⏹ 停止</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">数据统计</div>
+        <div class="tabs" id="focusTabs">
+          <div class="tab active" data-range="day">日</div>
+          <div class="tab" data-range="week">周</div>
+          <div class="tab" data-range="month">月</div>
+          <div class="tab" data-range="year">年</div>
+        </div>
+        <div class="chart-wrap"><canvas id="focusChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ========== 2. 记账本 ========== -->
+    <section class="page" id="page-money">
+      <div class="page-header">
+        <h2>🧾 记账本</h2>
+        <p>记录收支 · 管理财富 · 迪拉姆/人民币双货币</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="moneyIncome" style="color:var(--green)">0</div><div class="stat-label">本月收入</div></div>
+        <div class="stat-card"><div class="stat-value" id="moneyExpense" style="color:var(--pink)">0</div><div class="stat-label">本月支出</div></div>
+        <div class="stat-card"><div class="stat-value" id="moneyBalance">0</div><div class="stat-label">本月结余</div></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <select class="select" id="moneyType" style="max-width:100px">
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+          </select>
+          <select class="select" id="moneyCategory"></select>
+          <input class="input" id="moneyAmount" type="number" placeholder="金额" style="max-width:120px">
+          <select class="select" id="moneyCurrency" style="max-width:100px">
+            <option value="AED">AED (迪拉姆)</option>
+            <option value="CNY">CNY (人民币)</option>
+          </select>
+          <input class="input" id="moneyNote" placeholder="备注" style="max-width:200px">
+          <button class="btn" style="max-width:80px" onclick="addMoney()">添加</button>
+        </div>
+        <div class="date-nav">
+          <input type="date" id="moneyDate" class="input" style="max-width:160px" onchange="renderMoney()">
+          <span class="date-label" id="moneyDateLabel"></span>
+        </div>
+        <div id="moneyList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">支出分类占比</div>
+        <div class="chart-wrap"><canvas id="moneyChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ========== 3. 运动打卡 ========== -->
+    <section class="page" id="page-sport">
+      <div class="page-header">
+        <h2>🎾 运动打卡</h2>
+        <p>坚持运动 · 健康每一天 · 力量+核心训练</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🏋️ 个人身体数据</div>
+        <div class="row" style="margin-bottom:12px">
+          <input class="input" id="sportHeight" type="number" placeholder="身高(cm)" style="max-width:140px" onchange="saveBodyData()">
+          <input class="input" id="sportWeight" type="number" placeholder="体重(kg)" style="max-width:140px" onchange="saveBodyData()">
+          <span id="bmiDisplay" style="font-weight:600;color:var(--purple);font-size:14px"></span>
+        </div>
+      </div>
+      <div class="card" id="sportPlanCard" style="background:linear-gradient(135deg,rgba(175,82,222,0.06),rgba(52,199,89,0.06))">
+        <div class="card-title">💪 个性化训练计划（力量+核心）</div>
+        <div id="sportPlan"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="sportStreak">0</div><div class="stat-label">连续打卡</div></div>
+        <div class="stat-card"><div class="stat-value" id="sportTodayCal">0</div><div class="stat-label">今日卡路里</div></div>
+        <div class="stat-card"><div class="stat-value" id="sportWeekCount">0</div><div class="stat-label">本周次数</div></div>
+        <div class="stat-card"><div class="stat-value" id="sportWeekCal">0</div><div class="stat-label">本周卡路里</div></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <select class="select" id="sportType" style="max-width:120px">
+            <option value="健身">💪 健身</option>
+            <option value="骑行">🚴 骑行</option>
+            <option value="瑜伽">🧘 瑜伽</option>
+            <option value="散步">🚶 散步</option>
+          </select>
+          <input class="input" id="sportDuration" type="number" placeholder="时长(分钟)" style="max-width:140px">
+          <input class="input" id="sportCal" type="number" placeholder="卡路里" style="max-width:120px">
+          <button class="btn btn-green" style="max-width:80px" onclick="addSport()">打卡</button>
+        </div>
+        <div id="sportList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">本周打卡热力图</div>
+        <div class="heatmap" id="sportHeatmap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">数据统计</div>
+        <div class="tabs" id="sportTabs">
+          <div class="tab active" data-range="day">日</div>
+          <div class="tab" data-range="week">周</div>
+          <div class="tab" data-range="month">月</div>
+          <div class="tab" data-range="year">年</div>
+        </div>
+        <div class="chart-wrap"><canvas id="sportChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ========== 4. 心情日记 ========== -->
+    <section class="page" id="page-mood">
+      <div class="page-header">
+        <h2>📝 心情日记</h2>
+        <p>记录情绪 · 了解自己</p>
+      </div>
+      <div class="card">
+        <div class="date-nav">
+          <input type="date" id="moodDate" class="input" style="max-width:160px" onchange="renderMood()">
+        </div>
+        <label class="label">今天心情如何？</label>
+        <div class="mood-picker" id="moodPicker">
+          <div class="mood-btn" data-mood="5">😀</div>
+          <div class="mood-btn" data-mood="4">🙂</div>
+          <div class="mood-btn" data-mood="3">😐</div>
+          <div class="mood-btn" data-mood="2">🙁</div>
+          <div class="mood-btn" data-mood="1">😢</div>
+          <div class="mood-btn" data-mood="0">😡</div>
+        </div>
+        <label class="label">日记</label>
+        <textarea id="moodText" placeholder="写下今天的故事..." style="min-height:120px"></textarea>
+        <div style="margin-top:12px;text-align:right">
+          <button class="btn" onclick="saveMood()">保存日记</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">本周心情趋势</div>
+        <div class="chart-wrap"><canvas id="moodChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">历史日记</div>
+        <div id="moodHistory"></div>
+      </div>
+    </section>
+
+    <!-- ========== 5. 读书收获 ========== -->
+    <section class="page" id="page-book">
+      <div class="page-header">
+        <h2>🤔 读书收获</h2>
+        <p>读万卷书 · 行万里路</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="bookTotal">0</div><div class="stat-label">总书数</div></div>
+        <div class="stat-card"><div class="stat-value" id="bookReading">0</div><div class="stat-label">阅读中</div></div>
+        <div class="stat-card"><div class="stat-value" id="bookDone">0</div><div class="stat-label">已读完</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">添加书籍</div>
+        <div class="row" style="margin-bottom:12px">
+          <input class="input" id="bookTitle" placeholder="书名" style="min-width:150px">
+          <input class="input" id="bookAuthor" placeholder="作者" style="min-width:120px">
+          <input class="input" id="bookPages" type="number" placeholder="总页数" style="max-width:120px">
+          <button class="btn" style="max-width:80px" onclick="addBook()">添加</button>
+        </div>
+      </div>
+      <div id="bookList"></div>
+    </section>
+
+    <!-- ========== 6. 旅行计划 ========== -->
+    <section class="page" id="page-travel">
+      <div class="page-header">
+        <h2>🗻 旅行计划</h2>
+        <p>规划旅程 · 记录美好</p>
+      </div>
+      <div class="card">
+        <div class="card-title">创建旅行计划</div>
+        <div class="row" style="margin-bottom:12px">
+          <input class="input" id="travelDest" placeholder="目的地" style="min-width:150px">
+          <input type="date" id="travelStart" class="input" style="max-width:160px">
+          <input type="date" id="travelEnd" class="input" style="max-width:160px">
+          <button class="btn btn-orange" style="max-width:100px" onclick="createTravel()">创建计划</button>
+        </div>
+      </div>
+      <div id="travelList"></div>
+    </section>
+
+    <!-- ========== 7. 雅思英语学习 ========== -->
+    <section class="page" id="page-ielts">
+      <div class="page-header">
+        <h2>💜 雅思英语学习</h2>
+        <p>目标7.5 · 基础考研英语69分 · 每日自动计划 · 侧重口语</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="ieltsRate" style="color:var(--purple)">0%</div><div class="stat-label">总完成率</div></div>
+        <div class="stat-card"><div class="stat-value" id="ieltsDone">0</div><div class="stat-label">已完成任务</div></div>
+        <div class="stat-card"><div class="stat-value" id="ieltsRemain">0</div><div class="stat-label">剩余任务</div></div>
+        <div class="stat-card"><div class="stat-value" id="ieltsDays">0</div><div class="stat-label">坚持天数</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📅 今日学习计划 <span style="font-size:12px;color:var(--text2);font-weight:400">（每日自动生成）</span></div>
+        <button class="btn btn-sm" style="background:var(--purple);margin-bottom:12px" onclick="generateIeltsPlan()">🔄 重新生成今日计划</button>
+        <div id="ieltsPlan"></div>
+      </div>
+      <div class="card">
+        <div class="ielts-submodule" id="ieltsSub">
+          <div class="ielts-sub active" data-sub="speaking">🎤 口语</div>
+          <div class="ielts-sub" data-sub="listening">🎧 听力</div>
+          <div class="ielts-sub" data-sub="reading">📖 阅读</div>
+          <div class="ielts-sub" data-sub="writing">✍ 写作</div>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <input class="input" id="ieltsInput" placeholder="手动添加学习任务..." onkeydown="if(event.key==='Enter')addIeltsTask()">
+          <button class="btn" style="background:var(--purple);max-width:80px" onclick="addIeltsTask()">添加</button>
+        </div>
+        <div id="ieltsTaskList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📚 学习材料 & 资源链接</div>
+        <div id="ieltsResources"></div>
+      </div>
+    </section>
+
+    <!-- ========== 8. 饮食拍照 ========== -->
+    <section class="page" id="page-food">
+      <div class="page-header">
+        <h2>📷 饮食拍照</h2>
+        <p>拍营养成分表 · 自动计算热量 · 增肌塑形</p>
+      </div>
+      <div class="card">
+        <div class="card-title">🧬 身体数据分析</div>
+        <div class="row" style="margin-bottom:8px">
+          <input class="input" id="foodHeight" type="number" placeholder="身高(cm)" style="max-width:140px" onchange="saveFoodBody()">
+          <input class="input" id="foodWeight" type="number" placeholder="体重(kg)" style="max-width:140px" onchange="saveFoodBody()">
+          <span id="foodBMI" style="font-weight:600;color:var(--purple);font-size:14px"></span>
+        </div>
+        <div id="foodBMR" style="font-size:13px;color:var(--text2)"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="foodTodayCal">0</div><div class="stat-label">今日摄入(千卡)</div></div>
+        <div class="stat-card"><div class="stat-value" id="foodTargetCal">2200</div><div class="stat-label">目标摄入(千卡)</div></div>
+        <div class="stat-card"><div class="stat-value" id="foodProtein">0g</div><div class="stat-label">蛋白质估算</div></div>
+        <div class="stat-card"><div class="stat-value" id="foodCarbs">0g</div><div class="stat-label">碳水估算</div></div>
+        <div class="stat-card"><div class="stat-value" id="foodFat">0g</div><div class="stat-label">脂肪估算</div></div>
+      </div>
+      <div class="card">
+        <div class="date-nav">
+          <input type="date" id="foodDate" class="input" style="max-width:160px" onchange="renderFood()">
+        </div>
+        <!-- 拍照区域 -->
+        <div class="food-zone" id="foodZone" onclick="document.getElementById('foodFile').click()">
+          📷 点击拍摄食物 / 营养成分表照片
+          <input type="file" id="foodFile" accept="image/*" capture="environment" style="display:none" onchange="uploadFood(event)">
+        </div>
+        <div id="foodPreview" style="margin-top:8px"></div>
+        <!-- 营养成分表录入 -->
+        <div style="margin-top:16px;padding:16px;background:rgba(123,47,247,0.04);border-radius:14px;border:1px dashed rgba(123,47,247,0.2)">
+          <div class="card-title" style="font-size:14px;color:var(--purple)">📋 营养成分表录入（拍照后对照标签填写）</div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:10px">拍下食品包装背面的营养成分表，对照录入即可自动计算热量</p>
+          <div class="row" style="margin-bottom:8px">
+            <input class="input" id="foodName" placeholder="食物名称（如：鸡胸肉100g）" style="min-width:150px">
+            <input class="input" id="foodServing" type="number" placeholder="每份含量(g)" style="max-width:120px" value="100" oninput="autoCalcNutrition()">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+            <div style="text-align:center">
+              <div style="font-size:11px;color:var(--text2)">蛋白质(g)</div>
+              <input class="input" id="foodProtein" type="number" placeholder="0" style="text-align:center;font-size:16px;font-weight:600;color:var(--green)" oninput="autoCalcNutrition()">
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:11px;color:var(--text2)">碳水(g)</div>
+              <input class="input" id="foodCarbsVal" type="number" placeholder="0" style="text-align:center;font-size:16px;font-weight:600;color:var(--orange)" oninput="autoCalcNutrition()">
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:11px;color:var(--text2)">脂肪(g)</div>
+              <input class="input" id="foodFatVal" type="number" placeholder="0" style="text-align:center;font-size:16px;font-weight:600;color:var(--pink)" oninput="autoCalcNutrition()">
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:11px;color:var(--text2)">热量(千卡)</div>
+              <input class="input" id="foodCal" type="number" placeholder="自动计算" style="text-align:center;font-size:16px;font-weight:600;color:var(--primary);background:rgba(123,47,247,0.06)" readonly>
+            </div>
+          </div>
+          <div id="autoCalcNote" style="font-size:11px;color:var(--text2);text-align:center;margin-bottom:8px">💡 热量=蛋白质×4 + 碳水×4 + 脂肪×9（自动按份量比例计算）</div>
+          <button class="btn" style="width:100%;background:var(--purple)" onclick="addFood()">✅ 添加到今日饮食记录</button>
+        </div>
+        <!-- 快速搜索 -->
+        <div style="margin-top:12px">
+          <span style="font-size:13px;font-weight:600;color:var(--text2)">🔍 或快速搜索常见食物：</span>
+          <input class="input" id="foodSearch" placeholder="搜索食物名称（如：鸡胸肉、米饭、鸡蛋...）" style="margin-top:6px;margin-bottom:6px" oninput="searchFoodDB(this.value)">
+          <div id="foodSearchResults" style="display:flex;flex-wrap:wrap;gap:4px;max-height:150px;overflow-y:auto"></div>
+        </div>
+        <div id="foodList"></div>
+      </div>
+      <div class="card" id="foodAdviceCard" style="display:none;background:linear-gradient(135deg,rgba(52,199,89,0.08),rgba(90,200,250,0.08))">
+        <div class="card-title">🍽️ 个性化饮食建议</div>
+        <div id="foodAdvice"></div>
+      </div>
+    </section>
+
+    <!-- ========== 9. 迪拜教育+安居业务工具箱 ========== -->
+    <section class="page" id="page-dubai">
+      <div class="page-header">
+        <h2>🕌 迪拜教育+安居 · 业务工具箱</h2>
+        <p>学校数据库 · 大学清单 · 房产投资 · 内容创作 · 客户跟进</p>
+      </div>
+
+      <!-- Tab导航 -->
+      <div class="tab-nav" style="display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px">
+        <button class="tab-btn active" onclick="switchDubaiTab('schools')" id="dtab-schools">🏫 中小学</button>
+        <button class="tab-btn" onclick="switchDubaiTab('universities')" id="dtab-universities">🎓 大学</button>
+        <button class="tab-btn" onclick="switchDubaiTab('property')" id="dtab-property">🏠 房产投资</button>
+        <button class="tab-btn" onclick="switchDubaiTab('visa')" id="dtab-visa">🛂 签证指南</button>
+        <button class="tab-btn" onclick="switchDubaiTab('content')" id="dtab-content">✍️ 内容创作</button>
+        <button class="tab-btn" onclick="switchDubaiTab('clients')" id="dtab-clients">📋 客户管理</button>
+        <button class="tab-btn" onclick="switchDubaiTab('strategy')" id="dtab-strategy">💡 业务策略</button>
+      </div>
+
+      <!-- Tab 1: 中小学数据库 -->
+      <div class="dubai-tab" id="dtab-schools-panel">
+        <div class="card">
+          <div class="card-title">🏆 迪拜 Outstanding 国际学校 (KHDA 最高评级)</div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:8px">23所获KHDA"Outstanding"最高评级 | 数据来源: KHDA 2023-24年度报告 | 点击学校名查看详情</p>
+          <div style="overflow-x:auto">
+            <table class="data-table" style="font-size:12px;min-width:700px">
+              <thead><tr><th>学校名称</th><th>课程</th><th>学费/年(AED)</th><th>学费/年(CNY)</th><th>特点</th></tr></thead>
+              <tbody id="dubaiSchoolTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📋 中小学申请流程清单</div>
+          <div id="dubaiSchoolChecklist"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: 大学数据库 -->
+      <div class="dubai-tab" id="dtab-universities-panel" style="display:none">
+        <div class="card">
+          <div class="card-title">🎓 迪拜7大名校 · 中国教育部认证</div>
+          <p style="font-size:12px;color:var(--text2);margin-bottom:8px">QS百强分校+中国认证+学费10-30万/年 | 数据来源: 各校官网2024-25</p>
+          <div style="overflow-x:auto">
+            <table class="data-table" style="font-size:12px;min-width:700px">
+              <thead><tr><th>大学</th><th>QS排名</th><th>学费/年(CNY)</th><th>奖学金</th><th>优势专业</th></tr></thead>
+              <tbody id="dubaiUniTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">💡 大学申请服务流程</div>
+          <div id="dubaiUniService"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 房产投资 -->
+      <div class="dubai-tab" id="dtab-property-panel" style="display:none">
+        <div class="card">
+          <div class="card-title">🏠 迪拜房产投资速览（2024-2025市场数据）</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px">
+            <div class="stat-card"><div class="stat-val">5,225亿</div><div class="stat-label">2024年迪拜房产交易总额(AED)</div></div>
+            <div class="stat-card"><div class="stat-val">>10%</div><div class="stat-label">中国投资者市场占比</div></div>
+            <div class="stat-card"><div class="stat-val">100万AED</div><div class="stat-label">房产居留签证门槛(约200万CNY)</div></div>
+            <div class="stat-card"><div class="stat-val">0门槛</div><div class="stat-label">2026新政:两年房产签证取消最低额</div></div>
+          </div>
+          <div class="card-title" style="font-size:15px">🏘️ 学区房热门区域（近Outstanding学校）</div>
+          <div id="dubaiSchoolArea"></div>
+        </div>
+      </div>
+
+      <!-- Tab 4: 签证指南 -->
+      <div class="dubai-tab" id="dtab-visa-panel" style="display:none">
+        <div class="card">
+          <div class="card-title">🛂 迪拜签证类型与教育关联</div>
+          <div id="dubaiVisaGuide"></div>
+        </div>
+      </div>
+
+      <!-- Tab 5: 内容创作 -->
+      <div class="dubai-tab" id="dtab-content-panel" style="display:none">
+        <div class="card" style="background:linear-gradient(135deg,rgba(255,149,0,0.06),rgba(255,55,95,0.06))">
+          <div class="card-title">✍️ 内容创作区 · 每日一篇</div>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:12px">编辑你要发布到小红书/抖音的内容，系统进行合规检查。</p>
+          <select class="select" id="contentPlatform" style="max-width:120px;margin-bottom:8px">
+            <option value="xhs">小红书</option>
+            <option value="dy">抖音</option>
+          </select>
+          <input class="input" id="contentTitle" placeholder="标题/封面文案" style="margin-bottom:8px">
+          <textarea id="contentBody" placeholder="正文内容..." style="min-height:100px;margin-bottom:8px"></textarea>
+          <button class="btn btn-orange" onclick="checkContent()">🔍 合规检查</button>
+          <div id="contentResult" style="margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📅 内容日历 · 选题库</div>
+          <div id="contentCalendar"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚠️ 平台违规规避指南</div>
+          <div id="complianceGuide"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📌 每日资讯速览</div>
+          <div class="date-nav">
+            <input type="date" id="dubaiDate" class="input" style="max-width:160px" onchange="renderDubai()">
+          </div>
+          <div style="margin-bottom:12px">
+            <div class="row">
+              <select class="select" id="newsSource" style="max-width:120px">
+                <option value="xhs">小红书</option>
+                <option value="dy">抖音</option>
+                <option value="other">其他</option>
+              </select>
+              <input class="input" id="newsTitle" placeholder="资讯标题" style="min-width:150px">
+              <input class="input" id="newsLink" placeholder="链接（可选）" style="min-width:150px">
+              <button class="btn" style="max-width:80px" onclick="addNews()">添加</button>
+            </div>
+          </div>
+          <div id="newsList"></div>
+        </div>
+      </div>
+
+      <!-- Tab 6: 客户管理 -->
+      <div class="dubai-tab" id="dtab-clients-panel" style="display:none">
+        <div class="card">
+          <div class="card-title">📋 客户跟进表</div>
+          <div class="row" style="gap:8px;margin-bottom:12px">
+            <input class="input" id="clientName" placeholder="客户姓名/昵称" style="min-width:120px">
+            <select class="select" id="clientType" style="max-width:130px">
+              <option value="中小学">中小学留学</option>
+              <option value="大学">大学留学</option>
+              <option value="房产">房产投资</option>
+              <option value="综合">综合咨询</option>
+            </select>
+            <select class="select" id="clientStatus" style="max-width:110px">
+              <option value="初次接触">初次接触</option>
+              <option value="方案中">方案中</option>
+              <option value="考察中">考察中</option>
+              <option value="已签约">已签约</option>
+              <option value="完成">已完成</option>
+            </select>
+            <input class="input" id="clientNote" placeholder="备注">
+            <button class="btn" onclick="addClient()">添加</button>
+          </div>
+          <div id="clientList"></div>
+        </div>
+      </div>
+
+      <!-- Tab 7: 业务策略 -->
+      <div class="dubai-tab" id="dtab-strategy-panel" style="display:none">
+        <div class="card">
+          <div class="card-title">💡 迪拜教育+安居 · 业务模型</div>
+          <div id="dubaiStrategy"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 我的业务进度看板</div>
+          <div id="dubaiDashboard"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🎯 两个月行动计划</div>
+          <div id="dubaiPlan60"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 周度数据分析 ========== -->
+    <section class="page" id="page-weekly">
+      <div class="page-header">
+        <h2>📊 周度数据分析</h2>
+        <p>本周7大模块数据汇总 · AI洞察建议</p>
+      </div>
+      <div class="card">
+        <button class="btn btn-green" style="width:100%" onclick="generateWeekly()">🤖 生成本周数据分析报告</button>
+      </div>
+      <div id="weeklyReport"></div>
+    </section>
+
+  </div>
+</main>
+
+<!-- AI Float -->
+<div class="ai-float" onclick="toggleAIPanel()">🤖</div>
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-panel-header">🤖 AI智能输入</div>
+  <textarea id="aiInput" placeholder='用中文描述，如"跑步30分钟""花了50块""心情很好"' onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();parseAIInput()}"></textarea>
+  <div class="ai-hint">支持识别：待办、支出、收入、运动、心情、读书、旅行等</div>
+  <div class="ai-panel-footer">
+    <button class="btn btn-outline btn-sm" onclick="toggleAIPanel()">取消</button>
+    <button class="btn btn-sm" onclick="parseAIInput()">识别并写入</button>
+  </div>
+</div>
+
+<!-- Fullscreen Timer -->
+<div class="fs-timer" id="fsTimer">
+  <canvas id="sunCanvas"></canvas>
+  <div class="fs-exit" onclick="exitFullscreen()">✕ 退出</div>
+  <div class="fs-time" id="fsTime">25:00</div>
+  <div class="fs-label" id="fsLabel">专注中...</div>
+  <button class="fs-stop" onclick="stopTimer()">停止专注</button>
+</div>
+
+<script>
+// ===================== 全局存储与工具 =====================
+const STORE_KEY = 'titi_dashboard_v1';
+let DB = {};
+function loadDB(){
+  try{ DB = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ DB = {}; }
+  if(!DB.todos) DB.todos = {};
+  if(!DB.money) DB.money = [];
+  if(!DB.sports) DB.sports = [];
+  if(!DB.moods) DB.moods = {};
+  if(!DB.books) DB.books = [];
+  if(!DB.travels) DB.travels = [];
+  if(!DB.ielts) DB.ielts = {speaking:[],listening:[],reading:[],writing:[]};
+  if(!DB.foods) DB.foods = {};
+  if(!DB.dubaiNews) DB.dubaiNews = [];
+  if(!DB.dubaiContent) DB.dubaiContent = [];
+  if(!DB.dubaiClients) DB.dubaiClients = [];
+  if(!DB.pomodoros) DB.pomodoros = [];
+  if(!DB.settings) DB.settings = {ieltsGoal:7.5, foodTarget:2200};
+}
+function saveDB(){ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){ if(typeof d==='string') d=new Date(d); return d.toISOString().slice(0,10); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+// 日期工具
+function weekRange(date){
+  const d = new Date(date);
+  const day = d.getDay()||7;
+  const monday = new Date(d);
+  monday.setDate(d.getDate()-day+1);
+  monday.setHours(0,0,0,0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate()+6);
+  return {start:monday, end:sunday};
+}
+function monthRange(date){
+  const d = new Date(date);
+  return {start:new Date(d.getFullYear(),d.getMonth(),1), end:new Date(d.getFullYear(),d.getMonth()+1,0)};
+}
+
+// 导出导入
+function exportData(){
+  const blob = new Blob([JSON.stringify(DB,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `titi_dashboard_${todayStr()}.json`;
+  a.click();
+}
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      DB = JSON.parse(ev.target.result);
+      saveDB();
+      location.reload();
+    }catch(err){ alert('导入失败：文件格式错误'); }
+  };
+  reader.readAsText(file);
+}
+
+// ===================== 页面切换 =====================
+const navItems = document.querySelectorAll('.nav-item');
+const pages = document.querySelectorAll('.page');
+navItems.forEach(item=>{
+  item.addEventListener('click', ()=>{
+    navItems.forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    pages.forEach(p=>p.classList.remove('active'));
+    const page = document.getElementById('page-'+item.dataset.page);
+    if(page) page.classList.add('active');
+    if(window.innerWidth<=768) document.getElementById('sidebar').classList.remove('show');
+    // 迪拜模块初始化
+    if(item.dataset.page==='dubai'){
+      setTimeout(()=>{ renderDubaiSchools(); renderSchoolChecklist(); }, 100);
+    }
+  });
+});
+
+// ===================== 1. 每日专注计划 =====================
+let currentTodoDate = todayStr();
+
+function addTodo(){
+  const input = document.getElementById('focusInput');
+  const priority = document.getElementById('focusPriority').value;
+  const text = input.value.trim();
+  if(!text) return;
+  if(!DB.todos[currentTodoDate]) DB.todos[currentTodoDate]=[];
+  DB.todos[currentTodoDate].push({id:uid(), text, priority, done:false, pomodoros:0});
+  input.value='';
+  saveDB();
+  renderTodos();
+}
+function toggleTodo(id){
+  const todos = DB.todos[currentTodoDate]||[];
+  const t = todos.find(x=>x.id===id);
+  if(t){ t.done=!t.done; saveDB(); renderTodos(); }
+}
+function delTodo(id){
+  let todos = DB.todos[currentTodoDate]||[];
+  DB.todos[currentTodoDate] = todos.filter(x=>x.id!==id);
+  saveDB();
+  renderTodos();
+}
+function renderTodos(){
+  const list = document.getElementById('todoList');
+  const todos = DB.todos[currentTodoDate]||[];
+  list.innerHTML = '';
+  const sel = document.getElementById('timerTodo');
+  if(sel) sel.innerHTML='<option value="">选择待办...</option>';
+  const order = {high:0,mid:1,low:2};
+  [...todos].sort((a,b)=>order[a.priority]-order[b.priority]).forEach(t=>{
+    const div = document.createElement('div');
+    div.className = 'todo-item'+(t.done?' done':'');
+    div.innerHTML = `
+      <div class="cb ${t.done?'checked':''}" onclick="toggleTodo('${t.id}')"></div>
+      <span class="todo-text">${t.text}</span>
+      <span class="tag tag-${t.priority}">${t.priority==='high'?'高':t.priority==='mid'?'中':'低'}</span>
+      ${t.pomodoros?`<span class="badge">🍅 ${t.pomodoros}</span>`:''}
+      <div class="todo-actions">
+        <button class="btn btn-sm btn-outline" onclick="startTimerFor('${t.id}')">🍅</button>
+        <button class="btn btn-sm btn-danger" onclick="delTodo('${t.id}')">✕</button>
+      </div>`;
+    list.appendChild(div);
+    if(sel){
+      const opt = document.createElement('option');
+      opt.value=t.id; opt.textContent=t.text.slice(0,20);
+      sel.appendChild(opt);
+    }
+  });
+  // stats
+  const done = todos.filter(t=>t.done).length;
+  const total = todos.length;
+  document.getElementById('focusTotal').textContent = total;
+  document.getElementById('focusDone').textContent = done;
+  document.getElementById('focusRate').textContent = total? Math.round(done/total*100)+'%':'0%';
+  document.getElementById('focusPomodoro').textContent = DB.pomodoros.filter(p=>p.date===currentTodoDate).length;
+}
+
+// 番茄钟
+let timerIntervals = null;
+let timerSeconds = 25*60;
+let timerTarget = 25*60;
+let timerRunning = false;
+let timerCurrentTodoId = null;
+
+function startTimerFor(todoId){
+  timerCurrentTodoId = todoId;
+  document.getElementById('timerTodo').value = todoId;
+  startTimer(true);
+}
+function startTimer(fullscreen){
+  const todoSel = document.getElementById('timerTodo');
+  timerCurrentTodoId = todoSel ? todoSel.value : null;
+  const mins = parseInt(document.getElementById('timerMinutes').value)||25;
+  timerTarget = mins*60;
+  timerSeconds = timerTarget;
+  timerRunning = true;
+  // 更新显示
+  document.getElementById('timerDisplay').textContent = `${String(mins).padStart(2,'0')}:00`;
+  if(fullscreen) document.getElementById('fsTimer').classList.add('show');
+  document.getElementById('fsLabel').textContent = timerCurrentTodoId ? '专注中...' : '专注中...';
+  document.getElementById('btnReset').style.display = 'inline-flex';
+  document.getElementById('btnResume').style.display = 'none';
+  document.getElementById('btnStop').style.display = 'inline-flex';
+  if(timerIntervals) clearInterval(timerIntervals);
+  timerIntervals = setInterval(()=>{
+    timerSeconds--;
+    updateTimerDisplay();
+    if(timerSeconds<=0){
+      timerRunning = false;
+      clearInterval(timerIntervals);
+      DB.pomodoros.push({date:todayStr(), time:Date.now(), todoId:timerCurrentTodoId, duration:timerTarget});
+      if(timerCurrentTodoId){
+        const todos = DB.todos[currentTodoDate]||[];
+        const t = todos.find(x=>x.id===timerCurrentTodoId);
+        if(t){ t.pomodoros=(t.pomodoros||0)+1; }
+      }
+      saveDB();
+      renderTodos();
+      document.getElementById('btnReset').style.display = 'none';
+      document.getElementById('btnResume').style.display = 'none';
+      document.getElementById('btnStop').style.display = 'none';
+      alert('🎉 专注完成！番茄收获+1 🍅');
+      exitFullscreen();
+    }
+  },1000);
+  updateTimerDisplay();
+}
+function resetTimer(){
+  timerSeconds = timerTarget;
+  timerRunning = false;
+  clearInterval(timerIntervals);
+  updateTimerDisplay();
+  document.getElementById('btnResume').style.display = 'inline-flex';
+  document.getElementById('btnStop').style.display = 'inline-flex';
+  // 清空太阳
+  suns = [];
+}
+function resumeTimer(){
+  timerRunning = true;
+  document.getElementById('btnResume').style.display = 'none';
+  timerIntervals = setInterval(()=>{
+    timerSeconds--;
+    updateTimerDisplay();
+    if(timerSeconds<=0){
+      timerRunning = false;
+      clearInterval(timerIntervals);
+      DB.pomodoros.push({date:todayStr(), time:Date.now(), todoId:timerCurrentTodoId, duration:timerTarget});
+      if(timerCurrentTodoId){
+        const todos = DB.todos[currentTodoDate]||[];
+        const t = todos.find(x=>x.id===timerCurrentTodoId);
+        if(t){ t.pomodoros=(t.pomodoros||0)+1; }
+      }
+      saveDB();
+      renderTodos();
+      document.getElementById('btnReset').style.display = 'none';
+      document.getElementById('btnResume').style.display = 'none';
+      document.getElementById('btnStop').style.display = 'none';
+      alert('🎉 专注完成！番茄收获+1 🍅');
+      exitFullscreen();
+    }
+  },1000);
+}
+function stopTimer(){
+  timerRunning=false;
+  clearInterval(timerIntervals);
+  document.getElementById('btnReset').style.display = 'none';
+  document.getElementById('btnResume').style.display = 'none';
+  document.getElementById('btnStop').style.display = 'none';
+  exitFullscreen();
+}
+function exitFullscreen(){
+  document.getElementById('fsTimer').classList.remove('show');
+  if(timerRunning){
+    timerRunning=false;
+    clearInterval(timerIntervals);
+  }
+}
+function updateTimerDisplay(){
+  const m = String(Math.floor(timerSeconds/60)).padStart(2,'0');
+  const s = String(timerSeconds%60).padStart(2,'0');
+  document.getElementById('fsTime').textContent = `${m}:${s}`;
+  const main = document.getElementById('timerDisplay');
+  if(main) main.textContent = `${m}:${s}`;
+  drawTomatoes();
+}
+
+// 全屏番茄🍅动画 - 堆积效果
+let tomatoCanvas, tomatoCtx, tomatoes=[];
+const TOMATO_EMOJI = '🍅';
+function initSunCanvas(){
+  tomatoCanvas = document.getElementById('sunCanvas');
+  tomatoCtx = tomatoCanvas.getContext('2d');
+  function resize(){
+    tomatoCanvas.width = window.innerWidth;
+    tomatoCanvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  animateTomatoes();
+}
+function drawTomatoes(){
+  const progress = 1 - timerSeconds/timerTarget;
+  const targetCount = Math.floor(progress * 120);
+  while(tomatoes.length < targetCount){
+    tomatoes.push({
+      x: Math.random()*window.innerWidth,
+      y: -40,
+      size: 20 + Math.random()*28,
+      vy: 0.8 + Math.random()*2.5,
+      vx: (Math.random()-0.5)*0.3,
+      rot: Math.random()*Math.PI*2,
+      vrot: (Math.random()-0.5)*0.03,
+      groundY: window.innerHeight - 20 - Math.random()*100,
+      landed: false,
+      opacity: 1
+    });
+  }
+}
+function animateTomatoes(){
+  if(!tomatoCtx){ requestAnimationFrame(animateTomatoes); return; }
+  tomatoCtx.clearRect(0,0,tomatoCanvas.width, tomatoCanvas.height);
+  tomatoes.forEach(t=>{
+    if(!t.landed){
+      t.y += t.vy;
+      t.x += t.vx;
+      t.rot += t.vrot;
+      if(t.y >= t.groundY){
+        t.y = t.groundY;
+        t.landed = true;
+        t.vy = 0;
+      }
+    }
+    tomatoCtx.save();
+    tomatoCtx.translate(t.x, t.y);
+    tomatoCtx.rotate(t.rot);
+    tomatoCtx.globalAlpha = t.landed?0.9:1;
+    tomatoCtx.font = `${t.size}px serif`;
+    tomatoCtx.textAlign = 'center';
+    tomatoCtx.textBaseline = 'middle';
+    tomatoCtx.fillText('🍅', 0, 0);
+    tomatoCtx.restore();
+  });
+  requestAnimationFrame(animateTomatoes);
+}
+
+// 焦点图表
+let focusChartObj, focusRange='day';
+document.getElementById('focusTabs').addEventListener('click',e=>{
+  if(e.target.classList.contains('tab')){
+    document.querySelectorAll('#focusTabs .tab').forEach(t=>t.classList.remove('active'));
+    e.target.classList.add('active');
+    focusRange = e.target.dataset.range;
+    renderFocusChart();
+  }
+});
+function renderFocusChart(){
+  const ctx = document.getElementById('focusChart');
+  if(focusChartObj) focusChartObj.destroy();
+  let labels=[], dataPomo=[], dataDone=[];
+  if(focusRange==='day'){
+    for(let i=6;i>=0;i--){
+      const d=new Date(); d.setDate(d.getDate()-i);
+      const ds=fmtDate(d);
+      labels.push(d.toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'}));
+      dataPomo.push(DB.pomodoros.filter(p=>p.date===ds).length);
+      dataDone.push((DB.todos[ds]||[]).filter(t=>t.done).length);
+    }
+  }else if(focusRange==='week'){
+    for(let i=3;i>=0;i--){
+      const d=new Date(); const wr=weekRange(d); wr.start.setDate(wr.start.getDate()-i*7);
+      const we=new Date(wr.start); we.setDate(wr.start.getDate()+6);
+      labels.push(`第${4-i}周`);
+      dataPomo.push(DB.pomodoros.filter(p=>{const pd=new Date(p.date); return pd>=wr.start&&pd<=we;}).length);
+    }
+  }else if(focusRange==='month'){
+    for(let i=5;i>=0;i--){
+      const d=new Date(); d.setMonth(d.getMonth()-i);
+      labels.push(d.toLocaleDateString('zh-CN',{year:'numeric',month:'numeric'}));
+      const mr=monthRange(d);
+      dataPomo.push(DB.pomodoros.filter(p=>{const pd=new Date(p.date); return pd>=mr.start&&pd<=mr.end;}).length);
+    }
+  }else{
+    for(let i=11;i>=0;i--){
+      const d=new Date(); d.setMonth(d.getMonth()-i);
+      labels.push(d.toLocaleDateString('zh-CN',{month:'numeric'}));
+      dataPomo.push(DB.pomodoros.filter(p=>{const pd=new Date(p.date); return pd.getMonth()===d.getMonth()&&pd.getFullYear()===d.getFullYear();}).length);
+    }
+  }
+  focusChartObj = new Chart(ctx, {
+    type:'bar',
+    data:{labels, datasets:[
+      {label:'专注次数', data:dataPomo, backgroundColor:'rgba(123,47,247,0.6)', borderRadius:6}
+    ]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+// ===================== 2. 记账本 =====================
+const MONEY_CATS = ['餐饮','交通','outfit','娱乐','住房','医疗','教育','工资','理财','结婚','其他','红包','购物'];
+let moneyChartObj;
+
+function initMoneyCats(){
+  const sel = document.getElementById('moneyCategory');
+  sel.innerHTML = MONEY_CATS.map(c=>`<option value="${c}">${c}</option>`).join('');
+}
+function addMoney(){
+  const type = document.getElementById('moneyType').value;
+  const cat = document.getElementById('moneyCategory').value;
+  const amount = parseFloat(document.getElementById('moneyAmount').value);
+  const currency = document.getElementById('moneyCurrency').value;
+  const note = document.getElementById('moneyNote').value;
+  if(!amount || amount<=0){ alert('请输入有效金额'); return; }
+  DB.money.push({id:uid(), type, cat, amount, currency, note, date:document.getElementById('moneyDate').value||todayStr()});
+  document.getElementById('moneyAmount').value='';
+  document.getElementById('moneyNote').value='';
+  saveDB();
+  renderMoney();
+}
+function delMoney(id){
+  DB.money = DB.money.filter(m=>m.id!==id);
+  saveDB();
+  renderMoney();
+}
+function renderMoney(){
+  const date = document.getElementById('moneyDate').value || todayStr();
+  document.getElementById('moneyDate').value = date;
+  // 本月统计
+  const mr = monthRange(new Date(date));
+  const monthRecords = DB.money.filter(m=>{
+    const md = new Date(m.date);
+    return md>=mr.start && md<=mr.end;
+  });
+  const income = monthRecords.filter(m=>m.type==='income').reduce((s,m)=>s+m.amount,0);
+  const expense = monthRecords.filter(m=>m.type==='expense').reduce((s,m)=>s+m.amount,0);
+  // AED→CNY 汇率约 1 AED = 1.96 CNY
+  document.getElementById('moneyIncome').textContent = income.toFixed(0);
+  document.getElementById('moneyExpense').textContent = expense.toFixed(0);
+  document.getElementById('moneyBalance').textContent = (income-expense).toFixed(0);
+  // 列表
+  const list = document.getElementById('moneyList');
+  const dayRecords = DB.money.filter(m=>m.date===date).reverse();
+  list.innerHTML = '';
+  if(dayRecords.length===0) list.innerHTML='<p style="color:var(--text2);font-size:13px;padding:8px">当日无记录</p>';
+  dayRecords.forEach(m=>{
+    const div = document.createElement('div');
+    div.className='record-item';
+    div.innerHTML=`
+      <div class="left">
+        <span class="tag" style="background:rgba(0,0,0,0.05)">${m.cat}</span>
+        <span>${m.note||''}</span>
+        <span style="color:var(--text2);font-size:11px">${m.currency}</span>
+      </div>
+      <span class="amt" style="color:${m.type==='income'?'var(--green)':'var(--pink)'}">
+        ${m.type==='income'?'+':'-'}${m.amount}
+      </span>
+      <button class="btn btn-sm btn-danger" onclick="delMoney('${m.id}')">✕</button>`;
+    list.appendChild(div);
+  });
+  renderMoneyChart(date);
+}
+function renderMoneyChart(date){
+  const ctx = document.getElementById('moneyChart');
+  if(moneyChartObj) moneyChartObj.destroy();
+  const mr = monthRange(new Date(date));
+  const monthExpenses = DB.money.filter(m=>{
+    if(m.type!=='expense') return false;
+    const md = new Date(m.date);
+    return md>=mr.start && md<=mr.end;
+  });
+  const catMap = {};
+  monthExpenses.forEach(m=>{ catMap[m.cat]=(catMap[m.cat]||0)+m.amount; });
+  const labels = Object.keys(catMap);
+  const data = Object.values(catMap);
+  const colors = ['#7b2ff7','#34c759','#ff9500','#ff375f','#af52de','#5ac8fa','#5856d6','#ac8c5a','#ff6482','#5fc36f','#f0a830','#8e44ad','#16a085'];
+  moneyChartObj = new Chart(ctx, {
+    type:'doughnut',
+    data:{labels, datasets:[{data, backgroundColor:colors.slice(0,labels.length), borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right'}}}
+  });
+}
+
+// ===================== 3. 运动打卡 =====================
+let sportChartObj, sportRange='day';
+
+function saveBodyData(){
+  const h = parseFloat(document.getElementById('sportHeight').value);
+  const w = parseFloat(document.getElementById('sportWeight').value);
+  if(h&&w){
+    DB.settings.height = h;
+    DB.settings.weight = w;
+    saveDB();
+    updateBMI();
+    renderSportPlan();
+  }
+}
+function updateBMI(){
+  const h = DB.settings.height, w = DB.settings.weight;
+  if(h&&w){
+    const bmi = (w/((h/100)**2)).toFixed(1);
+    let status = '';
+    if(bmi<18.5) status='偏瘦';
+    else if(bmi<24) status='正常';
+    else if(bmi<28) status='偏胖';
+    else status='肥胖';
+    document.getElementById('bmiDisplay').textContent = `BMI: ${bmi} (${status})`;
+  }
+}
+function renderSportPlan(){
+  const wrap = document.getElementById('sportPlan');
+  const w = DB.settings.weight, h = DB.settings.height;
+  if(!w||!h){
+    wrap.innerHTML = '<p style="color:var(--text2);font-size:13px">请先输入身高体重，自动生成训练计划</p>';
+    return;
+  }
+  // 根据体重生成力量+核心训练计划
+  const level = w<55?'beginner':w<75?'intermediate':'advanced';
+  const plans = {
+    beginner: {
+      title:'🏋️ 入门级力量+核心训练（每周3-4次）',
+      exercises:[
+        {name:'自重深蹲', sets:'3组×12次', rest:'60秒', target:'臀腿'},
+        {name:'跪姿俯卧撑', sets:'3组×10次', rest:'60秒', target:'胸+手臂'},
+        {name:'平板支撑', sets:'3组×30秒', rest:'45秒', target:'核心'},
+        {name:'臀桥', sets:'3组×15次', rest:'60秒', target:'臀+核心'},
+        {name:'鸟狗式', sets:'3组×10次/侧', rest:'45秒', target:'核心稳定'},
+        {name:'死虫式', sets:'3组×10次/侧', rest:'45秒', target:'深层核心'},
+        {name:'超人式', sets:'3组×12次', rest:'45秒', target:'背部+核心'},
+      ]
+    },
+    intermediate: {
+      title:'💪 中级力量+核心训练（每周4-5次）',
+      exercises:[
+        {name:'负重深蹲（哑铃）', sets:'4组×10次', rest:'90秒', target:'臀腿'},
+        {name:'标准俯卧撑', sets:'4组×12次', rest:'60秒', target:'胸+三头'},
+        {name:'平板支撑变式', sets:'3组×45秒', rest:'45秒', target:'核心'},
+        {name:'哑铃划船', sets:'4组×10次/侧', rest:'60秒', target:'背部'},
+        {name:'俄罗斯转体', sets:'3组×20次', rest:'45秒', target:'腹斜肌'},
+        {name:'登山者', sets:'3组×30秒', rest:'45秒', target:'核心+心肺'},
+        {name:'侧平板', sets:'3组×30秒/侧', rest:'45秒', target:'侧腹'},
+        {name:'悬垂举腿（或仰卧举腿）', sets:'3组×12次', rest:'60秒', target:'下腹'},
+      ]
+    },
+    advanced: {
+      title:'🔥 进阶力量+核心训练（每周5-6次）',
+      exercises:[
+        {name:'杠铃深蹲', sets:'5组×8次', rest:'120秒', target:'臀腿'},
+        {name:'卧推/负重俯卧撑', sets:'4组×10次', rest:'90秒', target:'胸'},
+        {name:'硬拉', sets:'4组×8次', rest:'120秒', target:'后链+核心'},
+        {name:'引体向上/高位下拉', sets:'4组×8次', rest:'90秒', target:'背'},
+        {name:'龙旗/悬垂举腿', sets:'3组×8次', rest:'90秒', target:'核心'},
+        {name:'负重平板支撑', sets:'3组×40秒', rest:'60秒', target:'核心'},
+        {name:'哑铃农夫行走', sets:'3组×30米', rest:'60秒', target:'核心稳定'},
+        {name:'腹部轮滑（健腹轮）', sets:'3组×10次', rest:'60秒', target:'整体核心'},
+      ]
+    }
+  };
+  const p = plans[level];
+  let html = `<p style="font-size:13px;color:var(--text2);margin-bottom:8px">${p.title}</p>`;
+  html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">';
+  p.exercises.forEach(e=>{
+    html += `<div style="background:#fff;padding:10px 12px;border-radius:10px;border:1px solid var(--border)">
+      <div style="font-weight:600;font-size:13px">${e.name}</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:2px">${e.sets} · ${e.rest}休息</div>
+      <span class="tag tag-mid" style="margin-top:4px">${e.target}</span>
+    </div>`;
+  });
+  html += '</div>';
+  wrap.innerHTML = html;
+}
+
+function addSport(){
+  const type = document.getElementById('sportType').value;
+  const dur = parseInt(document.getElementById('sportDuration').value);
+  const cal = parseInt(document.getElementById('sportCal').value);
+  if(!dur||!cal){ alert('请填写时长和卡路里'); return; }
+  DB.sports.push({id:uid(), type, duration:dur, calories:cal, date:todayStr(), time:Date.now()});
+  document.getElementById('sportDuration').value='';
+  document.getElementById('sportCal').value='';
+  saveDB();
+  renderSport();
+}
+function delSport(id){
+  DB.sports = DB.sports.filter(s=>s.id!==id);
+  saveDB();
+  renderSport();
+}
+function renderSport(){
+  const today = todayStr();
+  const todaySports = DB.sports.filter(s=>s.date===today);
+  let streak=0;
+  let d=new Date();
+  while(true){
+    const ds = fmtDate(d);
+    if(DB.sports.some(s=>s.date===ds)){ streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  document.getElementById('sportStreak').textContent = streak+'天';
+  document.getElementById('sportTodayCal').textContent = todaySports.reduce((s,x)=>s+x.calories,0);
+  const wr = weekRange(new Date());
+  const weekSports = DB.sports.filter(s=>{const sd=new Date(s.date); return sd>=wr.start&&sd<=wr.end;});
+  document.getElementById('sportWeekCount').textContent = weekSports.length;
+  document.getElementById('sportWeekCal').textContent = weekSports.reduce((s,x)=>s+x.calories,0);
+  const list = document.getElementById('sportList');
+  list.innerHTML='';
+  [...DB.sports].reverse().slice(0,10).forEach(s=>{
+    const div=document.createElement('div');
+    div.className='record-item';
+    div.innerHTML=`
+      <div class="left">
+        <span class="tag" style="background:rgba(52,199,89,0.12);color:var(--green)">${s.type}</span>
+        <span>${s.duration}分钟</span>
+        <span style="color:var(--text2)">${s.calories}千卡</span>
+        <span style="color:var(--text2);font-size:11px">${s.date}</span>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="delSport('${s.id}')">✕</button>`;
+    list.appendChild(div);
+  });
+  renderHeatmap();
+  renderSportChart();
+  // 恢复身高体重
+  if(DB.settings.height) document.getElementById('sportHeight').value = DB.settings.height;
+  if(DB.settings.weight) document.getElementById('sportWeight').value = DB.settings.weight;
+  updateBMI();
+  renderSportPlan();
+}
+function renderHeatmap(){
+  const wrap = document.getElementById('sportHeatmap');
+  wrap.innerHTML='';
+  const wr = weekRange(new Date());
+  const days = ['一','二','三','四','五','六','日'];
+  for(let i=0;i<7;i++){
+    const d = new Date(wr.start);
+    d.setDate(wr.start.getDate()+i);
+    const ds = fmtDate(d);
+    const sports = DB.sports.filter(s=>s.date===ds);
+    const cal = sports.reduce((s,x)=>s+x.calories,0);
+    let cls = '';
+    if(cal>0) cls = cal<200?'heat-1':cal<400?'heat-2':cal<600?'heat-3':'heat-4';
+    const cell = document.createElement('div');
+    cell.className = 'heat-cell '+cls;
+    cell.innerHTML = `<span>${days[i]}<br><small>${d.getDate()}</small></span>`;
+    cell.style.fontSize='10px';
+    cell.style.textAlign='center';
+    cell.title = `${ds} ${cal}千卡`;
+    wrap.appendChild(cell);
+  }
+}
+document.getElementById('sportTabs').addEventListener('click',e=>{
+  if(e.target.classList.contains('tab')){
+    document.querySelectorAll('#sportTabs .tab').forEach(t=>t.classList.remove('active'));
+    e.target.classList.add('active');
+    sportRange = e.target.dataset.range;
+    renderSportChart();
+  }
+});
+function renderSportChart(){
+  const ctx = document.getElementById('sportChart');
+  if(sportChartObj) sportChartObj.destroy();
+  let labels=[], dataCal=[], dataDur=[];
+  if(sportRange==='day'){
+    for(let i=6;i>=0;i--){
+      const d=new Date(); d.setDate(d.getDate()-i);
+      const ds=fmtDate(d);
+      labels.push(d.toLocaleDateString('zh-CN',{weekday:'short'}));
+      const ss = DB.sports.filter(s=>s.date===ds);
+      dataCal.push(ss.reduce((s,x)=>s+x.calories,0));
+      dataDur.push(ss.reduce((s,x)=>s+x.duration,0));
+    }
+  }else if(sportRange==='week'){
+    for(let i=3;i>=0;i--){
+      const d=new Date(); const wr=weekRange(d); wr.start.setDate(wr.start.getDate()-i*7);
+      const we=new Date(wr.start); we.setDate(wr.start.getDate()+6);
+      labels.push(`第${4-i}周`);
+      const ss = DB.sports.filter(s=>{const sd=new Date(s.date); return sd>=wr.start&&sd<=we;});
+      dataCal.push(ss.reduce((s,x)=>s+x.calories,0));
+    }
+  }else if(sportRange==='month'){
+    for(let i=5;i>=0;i--){
+      const d=new Date(); d.setMonth(d.getMonth()-i);
+      labels.push(d.toLocaleDateString('zh-CN',{month:'numeric'}));
+      const mr=monthRange(d);
+      const ss = DB.sports.filter(s=>{const sd=new Date(s.date); return sd>=mr.start&&sd<=mr.end;});
+      dataCal.push(ss.reduce((s,x)=>s+x.calories,0));
+    }
+  }else{
+    for(let m=0;m<12;m++){
+      const d=new Date(); d.setMonth(m);
+      labels.push(d.toLocaleDateString('zh-CN',{month:'numeric'}));
+      const ss = DB.sports.filter(s=>{const sd=new Date(s.date); return sd.getMonth()===m;});
+      dataCal.push(ss.reduce((s,x)=>s+x.calories,0));
+    }
+  }
+  sportChartObj = new Chart(ctx, {
+    type:'bar',
+    data:{labels, datasets:[{label:'卡路里', data:dataCal, backgroundColor:'rgba(52,199,89,0.6)', borderRadius:6}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+// ===================== 4. 心情日记 =====================
+let moodChartObj;
+let currentMood = null;
+function renderMood(){
+  const date = document.getElementById('moodDate').value || todayStr();
+  document.getElementById('moodDate').value = date;
+  const entry = DB.moods[date];
+  if(entry){
+    currentMood = entry.mood;
+    document.getElementById('moodText').value = entry.text;
+  }else{
+    currentMood = null;
+    document.getElementById('moodText').value='';
+  }
+  document.querySelectorAll('#moodPicker .mood-btn').forEach(b=>{
+    b.classList.toggle('selected', parseInt(b.dataset.mood)===currentMood);
+  });
+}
+document.getElementById('moodPicker').addEventListener('click',e=>{
+  if(e.target.classList.contains('mood-btn')){
+    document.querySelectorAll('#moodPicker .mood-btn').forEach(b=>b.classList.remove('selected'));
+    e.target.classList.add('selected');
+    currentMood = parseInt(e.target.dataset.mood);
+  }
+});
+function saveMood(){
+  const date = document.getElementById('moodDate').value || todayStr();
+  if(currentMood===null){ alert('请选择心情'); return; }
+  DB.moods[date] = {mood:currentMood, text:document.getElementById('moodText').value, time:Date.now()};
+  saveDB();
+  renderMoodChart();
+  renderMoodHistory();
+  alert('✅ 心情日记已保存');
+}
+function renderMoodChart(){
+  const ctx = document.getElementById('moodChart');
+  if(moodChartObj) moodChartObj.destroy();
+  const wr = weekRange(new Date());
+  const labels=[], data=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(wr.start); d.setDate(wr.start.getDate()+i);
+    const ds=fmtDate(d);
+    labels.push(d.toLocaleDateString('zh-CN',{weekday:'short'}));
+    data.push(DB.moods[ds]?DB.moods[ds].mood:null);
+  }
+  moodChartObj = new Chart(ctx,{
+    type:'line',
+    data:{labels, datasets:[{label:'心情', data, borderColor:'var(--orange)', backgroundColor:'rgba(255,149,0,0.1)', fill:true, tension:0.3, spanGaps:true}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{y:{min:-0.5,max:5.5,ticks:{stepSize:1,callback:v=>['😡','😢','🙁','😐','🙂','😀'][v]||''}}}}
+  });
+}
+function renderMoodHistory(){
+  const wrap = document.getElementById('moodHistory');
+  wrap.innerHTML='';
+  const dates = Object.keys(DB.moods).sort().reverse().slice(0,10);
+  if(dates.length===0) wrap.innerHTML='<p style="color:var(--text2);font-size:13px">暂无日记</p>';
+  dates.forEach(d=>{
+    const m = DB.moods[d];
+    const emojis = ['😡','😢','🙁','😐','🙂','😀'];
+    const div=document.createElement('div');
+    div.className='record-item';
+    div.innerHTML=`<div class="left"><span style="font-size:20px">${emojis[m.mood]}</span><span style="color:var(--text2)">${d}</span><span>${m.text.slice(0,30)||'无文字'}</span></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+// ===================== 5. 读书收获 =====================
+function addBook(){
+  const title=document.getElementById('bookTitle').value.trim();
+  const author=document.getElementById('bookAuthor').value.trim();
+  const pages=parseInt(document.getElementById('bookPages').value);
+  if(!title){ alert('请输入书名'); return; }
+  DB.books.push({id:uid(), title, author, pages, current:0, notes:'', done:false, date:todayStr()});
+  document.getElementById('bookTitle').value='';
+  document.getElementById('bookAuthor').value='';
+  document.getElementById('bookPages').value='';
+  saveDB();
+  renderBooks();
+}
+function updateProgress(id, val){
+  const b = DB.books.find(x=>x.id===id);
+  if(b){ b.current = Math.min(b.pages, Math.max(0, parseInt(val)||0)); b.done = b.current>=b.pages; saveDB(); renderBooks(); }
+}
+function updateNotes(id, val){
+  const b = DB.books.find(x=>x.id===id);
+  if(b){ b.notes = val; saveDB(); }
+}
+function delBook(id){
+  DB.books = DB.books.filter(b=>b.id!==id);
+  saveDB();
+  renderBooks();
+}
+function renderBooks(){
+  document.getElementById('bookTotal').textContent = DB.books.length;
+  document.getElementById('bookReading').textContent = DB.books.filter(b=>!b.done).length;
+  document.getElementById('bookDone').textContent = DB.books.filter(b=>b.done).length;
+  const list = document.getElementById('bookList');
+  list.innerHTML='';
+  if(DB.books.length===0) list.innerHTML='<p style="color:var(--text2);font-size:13px;padding:12px">还没有添加书籍</p>';
+  [...DB.books].reverse().forEach(b=>{
+    const pct = b.pages? Math.round(b.current/b.pages*100):0;
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
+        <div>
+          <div class="book-title">${b.title} ${b.done?'✅':''}</div>
+          <div style="font-size:13px;color:var(--text2)">${b.author||'未知作者'} · ${b.pages||0}页</div>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="delBook('${b.id}')">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:8px 0">
+        <input type="range" min="0" max="${b.pages}" value="${b.current}" style="flex:1" oninput="updateProgress('${b.id}',this.value);document.getElementById('pct-${b.id}').textContent=Math.round(this.value/${b.pages}*100)+'%'">
+        <span id="pct-${b.id}" style="min-width:40px;text-align:right;font-weight:600">${pct}%</span>
+      </div>
+      <div class="progress" style="margin-bottom:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <textarea class="input" placeholder="读书笔记..." style="min-height:60px;margin-top:4px" oninput="updateNotes('${b.id}',this.value)">${b.notes||''}</textarea>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// ===================== 6. 旅行计划 =====================
+const TRAVEL_TEMPLATES = {
+  default: {
+    itinerary: [
+      '🍳 睡到自然醒，找当地评分最高的brunch店',
+      '🚶‍♀️ 悠闲散步探索老城区/特色街区',
+      '📸 打卡标志性景点（不赶路，慢慢拍）',
+      '🍜 午餐：品尝当地最地道的小吃/街边美食',
+      '☕ 下午茶时间：找一家有特色的咖啡馆发呆',
+      '🛍️ 逛当地市场/手工艺店（不买也看看）',
+      '🌅 日落时分去最佳观景点',
+      '🍽️ 晚餐：提前预约的当地推荐餐厅',
+      '🌙 夜市/酒吧街漫步，感受夜生活',
+    ],
+    checklist: ['护照/签证','机票/火车票','酒店预订确认','充电器/转换插头','防晒霜','舒适步行鞋','相机/手机','当地货币/信用卡','常用药品','雨伞/雨衣']
+  }
+};
+
+// 内置热门目的地数据库（网络请求失败时的备选）
+const DEST_GUIDE = {
+  '东京': {foods:['一兰拉面(渋谷本店)','筑地·寿司大·筑地市场','浅草今半·国际通本店·寿喜烧','AFURI·原宿·柚子盐拉面','六本木HARBS·水果千层蛋糕','新宿思い出横丁·鳥竹総本店·烧鸟','銀座久兵衛·銀座本店·寿司','月島もんじゃ·蔵·月岛文字烧','五代目花山うどん·银座·乌冬','中村藤吉·銀座本店·抹茶甜品'], spots:['浅草寺·雷门','明治神宫·代代木','涩谷SKY展望台·Shibuya Scramble Square','秋叶原·电器街·女仆咖啡','上野公园·不忍池','台场·彩虹桥·自由女神像','新宿御苑·日式庭园','皇居东御苑·二重桥','teamLab Borderless·麻布台之丘','代官山·蔦屋书店·T-SITE']},
+  '京都': {foods:['瓢亭·南禅寺畔·朝粥','祇園にしむら·花见小路·怀石料理','スマート珈琲·寺町通·昭和咖啡馆','いづう·祇園·鯖姿寿司(240年老店)','一保堂茶舗·寺町本店·抹茶体验','天ぷら吉川·御所南·天妇罗','麓寿庵·岚山·花蕨餅','和久傳·高台寺·怀石','京都勝牛·河原町·炸牛排','麺屋·猪一·寺町·拉面'], spots:['伏见稻荷大社·千本鸟居','金阁寺·鹿苑寺','清水寺·二年坂·三年坂','岚山竹林·渡月桥·天龙寺','二条城·二之丸庭园','祇園·花见小路·白川南通','哲学之道·銀閣寺','龙安寺·枯山水石庭','瑠璃光院·八瀬','贵船神社·川床料理']},
+  '大阪': {foods:['道顿堀·くくる·章鱼烧','黒門市場·まぐろや黒銀·海鲜','千房·道顿堀·大阪烧','北極星·心斋橋本店·蛋包饭','はり重·道顿堀·黑毛和牛炸猪排','551蓬莱·心斋橋·猪肉包','道頓堀今井·本店·乌龙面','福太郎·難波·大阪烧','串カツ·だるま·新世界·炸串','自由軒·難波·名物咖喱饭'], spots:['大阪城天守阁·大阪城公园','环球影城USJ·超级任天堂世界','通天阁·新世界·河豚灯笼','心斋桥·道顿堀·格力高看板','梅田蓝天大厦·空中庭园','海游馆·天保山','四天王寺·中心伽藍','难波八坂神社·狮子殿','万博纪念公园·太阳之塔']},
+  '巴黎': {foods:["L'As du Fallafel·玛黑区·犹太饼","Chez L'Ami Louis·烤鸡配鹅肝","Pierre Hermé·圣日耳曼·马卡龙","Berthillon·圣路易岛·冰淇淋","Le Comptoir du Relais·圣日耳曼·法式小馆","Angelina·里沃利街·热巧克力","Breizh Café·玛黑区·荞麦可丽饼","Du Pain et des Idées·共和广场·可颂","Cédric Grolet·Opéra·雕塑甜品","Bouillon Chartier·蒙马特·百年平价法餐"], spots:['埃菲尔铁塔·战神广场','卢浮宫·玻璃金字塔','蒙马特高地·圣心堂·画家广场','奥赛博物馆·印象派','巴黎圣母院·西岱岛','塞纳河游船·亚历山大三世桥','玛黑区·孚日广场','凡尔赛宫·镜厅','蓬皮杜中心·斯特拉文斯基喷泉','拉丁区·莎士比亚书店']},
+  '曼谷': {foods:['Jay Fai·Mahachai路·蟹肉蛋卷(街头传奇)','Thipsamai·鬼門·Pad Thai','Krua Apsorn·民主紀念碑·咖喱蟹','Mae Varee·通罗·芒果糯米饭','After You·暹羅·蜜糖吐司','Polo Fried Chicken·倫披尼·蒜香炸鸡','Jeh O Chula·朱拉隆功·冬阴功妈妈面','Som Tam Jay So·是隆·青木瓜沙拉','Pe Aor·碧武里·龙虾冬阴功面','Somboon Seafood·素坤逸·咖喱蟹'], spots:['大皇宫·玉佛寺','卧佛寺·巨大卧佛','郑王庙·黎明寺·湄南河','乍都乍周末市场·Chatuchak','暹罗天地ICONSIAM·室内水上市场','考山路·背包客天堂','丹嫩沙多水上市场','拉差达火车夜市·The One Ratchada','大城府·玛哈泰寺·树抱佛头']},
+  '首尔': {foods:['明洞饺子·明洞·刀削面','土俗村·景福宫旁·参鸡汤','广藏市场·顺姬家·绿豆煎饼','Isaac Toast·明洞·吐司','BHC炸鸡·明洞·芝士炸鸡','王妃家·明洞3号店·韩牛烤肉','大瓦房·三清洞·酱油蟹','神仙雪浓汤·明洞·牛骨汤','Egg Drop·弘大·厚蛋三明治','通仁市场·孝子洞·铜钱便当'], spots:['景福宫·光化门·青瓦台','北村韩屋村·三清洞','N首尔塔·南山公园','弘大·街头表演·购物','明洞·乐天免税店','梨泰院·经理团路','东大门DDP·设计广场','星空图书馆·COEX MALL','益善洞·韩屋咖啡街','圣水洞·废旧工厂改造区']},
+  '伦敦': {foods:['Borough Market·Richard Haward生蚝','Dishoom·科文特花园·印度菜','Flat Iron·Soho·平价牛排','The Breakfast Club·Soho·早午餐','Beigel Bake·Brick Lane·盐牛肉贝果','Padella·Borough·手工意面','Duck & Waffle·主教门40层·高空餐厅','Poppies·Spitalfields·炸鱼薯条','Maison Bertaux·Soho·法式甜点','Monmouth Coffee·科文特花园·精品咖啡'], spots:['大本钟·国会大厦·威斯敏斯特桥','伦敦眼·南岸','大英博物馆·罗塞塔石碑','塔桥·伦敦塔','白金汉宫·卫兵换岗','威斯敏斯特教堂','考文特花园·街头艺人','诺丁山·波特贝罗路古董市场','Sky Garden·对讲机大楼','博罗市场·Borough Market']},
+  '纽约': {foods:["Katz's Deli·下东区·熏牛肉三明治","Joe's Pizza·格林威治村·经典披萨","Shake Shack·麦迪逊广场·汉堡","Levain Bakery·上西区·巨型曲奇","Chelsea Market·龙虾卷","Peter Luger·布鲁克林·牛排馆","Ess-a-Bagel·中城·纽约贝果","Halal Guys·53街&6大道·烤肉饭","Los Tacos No.1·切尔西市场·墨西哥卷饼","Dominique Ansel·Soho·可颂甜甜圈发明店"], spots:['中央公园·绵羊草原','时代广场·百老汇','自由女神像·爱丽丝岛','布鲁克林大桥·Dumbo','大都会博物馆·MET','高线公园·切尔西','帝国大厦·86层观景台','华尔街·铜牛·纽约证券交易所','Dumbo·Washington Street网红拍照点']},
+  '迪拜': {foods:['Al Fanar·Festival City·正宗阿联酋菜','Bu Qtair·Jumeirah渔港·炸鱼咖喱','Arabian Tea House·Al Fahidi·阿拉伯早餐','Al Ustad Special Kebab·Bur Dubai·波斯烤肉','Ravi Restaurant·Satwa·巴基斯坦菜','Salt·Kite Beach·和牛汉堡餐车','Al Mallah·Satwa·沙瓦玛烤肉卷','Ibn AlBahr·棕榈岛·黎巴嫩海鲜','The Cheesecake Factory·Dubai Mall·美式','Logma·Boxpark·阿联酋现代料理'], spots:['哈利法塔·Burj Khalifa·124层观景','迪拜购物中心·音乐喷泉·水族馆','棕榈岛·亚特兰蒂斯·水上乐园','黄金市场·香料市场·德拉','沙漠冲沙·贝都因营地','迪拜相框·Zabeel Park','拉梅尔海滩·La Mer','未来博物馆·MOTF','阿法迪历史区·Al Fahidi','帆船酒店·Jumeirah Beach']},
+  '新加坡': {foods:['天天海南鸡饭·麦士威熟食中心','328加东叻沙·加东','松发肉骨茶·克拉码头','珍宝海鲜·河畔·辣椒螃蟹','了凡油鸡饭面·牛车水','大华猪肉粿条面·哥罗福巷','亚坤·咖椰吐司·远东广场总店','老巴刹·沙爹街·莱佛士坊','结霜桥叻沙·芳林巴刹','文东记·马里士他·海南鸡饭'], spots:['滨海湾花园·超级树·Cloud Forest','鱼尾狮公园·滨海湾','圣淘沙岛·环球影城·S.E.A.海洋馆','牛车水·佛牙寺','小印度·竹脚中心','乌节路·ION Orchard','新加坡动物园·夜间动物园','克拉码头·新加坡河游船','哈芝巷·阿拉伯区']},
+  '普吉岛': {foods:['One Chun·普吉老镇·泰南菜','Mor Mu Dong·查龙·水上木屋餐厅','Raya·普吉老镇·古宅餐厅','Ko Ang·普吉镇·海鲜','Blue Elephant·普吉老镇·皇家泰菜','Tu Kab Khao·普吉老镇·必比登推荐','Go Benz·普吉镇·排骨泡饭','Red Chair Plus·普吉镇·平价泰菜','Laem Hin·海上餐厅·日落海鲜','Roti Taew Nam·普吉镇·飞饼'], spots:['皮皮岛·玛雅湾','芭东海滩·Bangla步行街','普吉大佛·Nakkerd山','查龙寺·Wat Chalong','卡塔海滩·冲浪','攀牙湾·007岛·詹姆斯邦德岛','神仙半岛·Promthep Cape·日落','普吉老镇·中葡建筑群']},
+  '巴厘岛': {foods:['Warung Babi Guling Ibu Oka·乌布·烤猪','Bebek Bengil·乌布·脏鸭餐','Naughty Nuri\'s·水明漾·猪肋排','Sisterfields·水明漾·澳式早午餐','Pison Coffee·仓古·稻田咖啡','Kilo Kitchen·水明漾·融合菜','Made\'s Warung·水明漾·印尼菜','La Lucciola·水明漾·海景意大利菜','Milk & Madu·仓古·家庭早午餐','Nook·仓古·稻田餐厅'], spots:['乌布皇宫·乌布市场','海神庙·Tanah Lot·落日','圣泉寺·Tirta Empul','库塔海滩·冲浪初学者天堂','乌鲁瓦图断崖·情人崖·Kecak舞','德格拉朗梯田·Tegallalang','金巴兰海滩·海鲜BBQ日落','水明漾·海滩俱乐部','巴杜尔火山·日出徒步']},
+  '北海道': {foods:['札幌·すみれ·味噌拉面','小樽·政寿司·本店','LeTAO·小樽·双层芝士蛋糕','函館朝市·きくよ食堂·海鲜丼','成吉思汗·だるま本店·烤羊肉','汤咖喱GARAKU·札幌','六花亭·札幌本店·甜点','白色恋人公园·札幌·巧克力工厂','札幌啤酒园·开阳馆·羊肉','小樽·北菓楼·梦不思议泡芙'], spots:['富良野·富田农场·薰衣草花田','小樽运河·堺町通·硝子馆','函館山·百万夜景·元町','札幌钟楼·大通公园','旭山动物园·企鹅散步','登别温泉·地狱谷·鬼火之路','洞爷湖·有珠山缆车','美瑛·青池·拼布之路','定山溪温泉·红叶']},
+  '罗马': {foods:['Roscioli·Via dei Giubbonari·Carbonara','Pizzarium Bonci·梵蒂冈旁·披萨','Gelateria dei Gracchi·普拉蒂·手工冰淇淋','Da Enzo·Trastevere·罗马意面','Forno Campo de\' Fiori·鲜花广场·面包','Osteria da Fortunata·鲜花广场·手工意面','Supplì·Trastevere·炸饭团','Trapizzino·Trastevere·三角夹心饼','Antico Forno Roscioli·薄底披萨','Giolitti·万神殿旁·百年冰淇淋'], spots:['斗兽场·罗马广场·君士坦丁凯旋门','梵蒂冈·圣彼得大教堂·西斯廷礼拜堂','特雷维喷泉·许愿池','万神殿·Pantheon','西班牙广场·西班牙阶梯','古罗马广场·帕拉蒂尼山','纳沃纳广场·四河喷泉','博尔盖塞美术馆·公园','Trastevere·台伯河畔老城区']},
+  '马尔代夫': {foods:['Seagull Cafe House·马累·冰淇淋&意餐','Belle Amie Bistro·马累·多国料理','Sala Thai·马累·泰国菜','Lemongrass·马累·亚洲融合菜','The Sea House·马累·海鲜&马尔代夫菜','Symphony·马累·印度菜','Meraki Coffee Roasters·马累·精品咖啡','Shell Beans·马累·混合料理','Pizza Mia·马累·意大利披萨','Jazz Café·马累·本地小吃'], spots:['马累·Hukuru Miskiy古清真寺','马累·鱼市场·Fish Market','马累·总统府·苏丹公园','瓦宾法鲁岛·Banyan Tree','天堂岛·Paradise Island','太阳岛·Sun Island','满月岛·Sheraton Maldives','库拉玛提岛·拖尾沙滩','维拉沙鲁岛·Velassaru','班度士岛·Bandos·潜水天堂']},
+  '香港': {foods:['九记牛腩·中环·清汤牛腩','添好运·深水埗·酥皮叉烧包','澳洲牛奶公司·佐敦·炒蛋多士','兰芳园·中环·丝袜奶茶始祖','镛记·中环·烧鹅','胜香园·中环·番茄牛肉通粉','华嫂冰室·湾仔·招牌菠萝包','公和荳品厂·深水埗·豆腐花','新兴食家·西环·流沙包','麦奀云吞面世家·中环·鲜虾云吞'], spots:['维多利亚港·星光大道','太平山顶·凌霄阁·山顶缆车','香港迪士尼乐园','旺角·女人街·波鞋街','庙街夜市·油麻地','天星小轮·中环-尖沙咀','海洋公园·Ocean Park','黄大仙祠·九龙','西贡·海鲜街']},
+  '成都': {foods:['小龙坎·春熙路·重庆老火锅','明婷饭店·曹家巷·苍蝇馆子川菜','洞子口张老二·文殊院·甜水面凉粉','贺记蛋烘糕·文庙西街·蛋烘糕','廖记棒棒鸡·总店·红油钵钵鸡','陈麻婆豆腐·骡马市·百年老店','钢管厂五区·小郡肝串串','钟水饺·武侯祠总店·红油水饺','雨田饭店·华兴街·家常川菜','甘记肥肠粉·马鞍北路·冒节子肥肠粉'], spots:['大熊猫繁育研究基地·花花','宽窄巷子·井巷子','锦里·武侯祠·三国文化','杜甫草堂·浣花溪','青城山·前山·道教圣地','都江堰·水利工程·二王庙','春熙路·太古里·爬墙熊猫','人民公园·鹤鸣茶社·盖碗茶']},
+  '上海': {foods:['南翔馒头店·豫园·小笼包','大壶春·云南南路·生煎馒头','光明邨·淮海中路·鲜肉月饼','德兴馆·广东路·本帮菜老店','红宝石·石门一路·奶油小方','富春小笼·愚园路·小笼包','老半斋·福州路·刀鱼面','佳家汤包·黄河路·蟹粉小笼','兰心餐厅·进贤路·红烧肉','阿娘面馆·思南路·黄鱼面'], spots:['外滩·万国建筑博览群·黄浦江','东方明珠·陆家嘴·三件套','上海迪士尼乐园','豫园·城隍庙·九曲桥','田子坊·泰康路·石库门弄堂','新天地·中共一大会址','武康路·武康大楼·梧桐区','南京路步行街·和平饭店']},
+  '台北': {foods:['林东芳·八德路·牛肉面','阜杭豆浆·华山市场·厚烧饼蛋','永康牛肉面·永康街·红烧牛肉面','鼎泰丰·信义本店·小笼包','金峰卤肉饭·罗斯福路·卤肉饭','阿宗面线·西门町·大肠面线','Ice Monster·忠孝东路·芒果冰','胡须张·宁夏夜市·卤肉饭','上引水产·民族东路·立吞寿司','林聪明·中正路·砂锅鱼头'], spots:['台北101·信义区','故宫博物院·士林·翠玉白菜','九份·山城老街·阿妹茶楼','西门町·西门红楼','士林夜市·地下美食街','中正纪念堂·自由广场','淡水·渔人码头·情人桥','阳明山·擎天岗草原','饶河街夜市·彩虹桥']},
+  '清迈': {foods:['Khao Soi Khun Yai·古城北·泰北咖喱面','SP Chicken·古城·烤鸡','Tong Tem Toh·宁曼路·泰北菜','Fern Forest Cafe·古城·丛林早午餐','Huen Phen·古城·古董餐厅泰北菜','Rustic & Blue·宁曼路·早午餐','Khao Soi Lam Duan·古城东·咖喱面','Dash!·古城·庭院泰餐','The House by Ginger·古城·殖民风','Blue Noodle·古城·蝶豆花面'], spots:['素贴山·双龙寺·Doi Suthep','古城·塔佩门·周日夜市','宁曼路·文艺街区·Maya','清迈夜市·长康路','大象自然公园·Elephant Nature Park','帕辛寺·Wat Phra Singh','清莱·白庙·Wat Rong Khun','因他暖山·Doi Inthanon·泰国最高峰']},
+  '广州': {foods:['陶陶居·第十甫路·百年早茶','点都德·花城大道·点心','银记肠粉·文昌北路·总店','惠食佳·东风东路·啫啫煲','南信·第十甫路·双皮奶','陈添记·宝华路·爽鱼皮','达扬原味炖品·文明路·椰子炖竹丝鸡','吴财记·大同路·云吞面','宝华面店·宝华路·鲜虾云吞','芬芳甜品·同福东路·糖不甩'], spots:['广州塔·小蛮腰·珠江新城','沙面·欧式建筑群','陈家祠·广东民间工艺博物馆','白云山·摩星岭','北京路·千年古道遗址','长隆野生动物世界·大马戏','石室圣心大教堂·一德路','珠江夜游·广州塔码头']},
+};
+// 更多的目的地建议列表（用于没有内置数据的城市）
+const MORE_SUGGESTIONS = {
+  foods: ['当地排名第一的招牌餐厅','传统市场·熟食中心','网红打卡人气店','当地人的隐藏小馆','百年老字号','海鲜市场·现捞现做','街头小吃摊·推车美食','精品咖啡烘焙坊','当地特色甜品店','精酿啤酒吧','河畔/海景餐厅','山顶/高空观景餐厅','夜市小吃一条街','家庭式小馆'],
+  spots: ['老城区·世界遗产漫步','城市标志性建筑','博物馆/美术馆','当地传统市场','公园/皇家花园','城市最高观景台','历史街区·古建筑群','河畔/海滨长廊','大教堂/古老寺庙','文艺特色街区','手工艺作坊·文创园区','音乐厅/歌剧院','自然风光·国家公园','本地人推荐的购物区']
+};
+
+// 获取旅行推荐（尝试网络搜索，失败则用内置数据库）
+async function searchTravelRecs(dest){
+  const key = dest.toLowerCase();
+  // 先查内置数据库
+  for(const [k,v] of Object.entries(DEST_GUIDE)){
+    if(key.includes(k.toLowerCase()) || k.toLowerCase().includes(key)){
+      return v;
+    }
+  }
+  // 尝试网络搜索
+  try{
+    const resp = await fetch(`https://www.google.com/search?q=${encodeURIComponent(dest+' 必吃美食 推荐')}&hl=zh-CN`, {signal:AbortSignal.timeout(3000)});
+    if(resp.ok){
+      const text = await resp.text();
+      const foodMatches = text.match(/<h3[^>]*>(.*?)<\/h3>/g);
+      if(foodMatches && foodMatches.length>3){
+        const foods = foodMatches.map(m=>m.replace(/<[^>]*>/g,'')).slice(0,8).filter(f=>f.length<30);
+        // 再搜景点
+        const resp2 = await fetch(`https://www.google.com/search?q=${encodeURIComponent(dest+' 必去景点 推荐')}&hl=zh-CN`, {signal:AbortSignal.timeout(3000)});
+        if(resp2.ok){
+          const text2 = await resp2.text();
+          const spotMatches = text2.match(/<h3[^>]*>(.*?)<\/h3>/g);
+          const spots = spotMatches ? spotMatches.map(m=>m.replace(/<[^>]*>/g,'')).slice(0,8).filter(s=>s.length<30) : MORE_SUGGESTIONS.spots;
+          return {foods, spots};
+        }
+      }
+    }
+  }catch(e){}
+  // 使用泛化建议
+  return {foods: MORE_SUGGESTIONS.foods, spots: MORE_SUGGESTIONS.spots};
+}
+
+function createTravel(){
+  const dest = document.getElementById('travelDest').value.trim();
+  const start = document.getElementById('travelStart').value;
+  const end = document.getElementById('travelEnd').value;
+  if(!dest||!start){ alert('请填写目的地和日期'); return; }
+  const days = start&&end? Math.ceil((new Date(end)-new Date(start))/(86400000))+1 : 3;
+  // 显示加载状态
+  const btn = document.querySelector('#page-travel button.btn-orange');
+  if(btn){ btn.textContent='搜索中...'; btn.disabled=true; }
+
+  // 异步搜索
+  searchTravelRecs(dest).then(recs => {
+    const autoItinerary = [];
+    for(let i=0;i<days;i++){
+      const day = i+1;
+      const f1 = recs.foods[i%recs.foods.length];
+      const f2 = recs.foods[(i+2)%recs.foods.length];
+      const f3 = recs.foods[(i+4)%recs.foods.length];
+      const f4 = recs.foods[(i+6)%recs.foods.length];
+      const s1 = recs.spots[i%recs.spots.length];
+      const s2 = recs.spots[(i+2)%recs.spots.length];
+      const s3 = recs.spots[(i+4)%recs.spots.length];
+      autoItinerary.push(`☀️ Day${day} 上午：参观「${s1}」，建议9点前到达避开人流，慢慢拍照1-2小时`);
+      autoItinerary.push(`🍜 Day${day} 午餐：品尝「${f1}」——${dest}本地人推荐的必吃美食，记得早点去排队`);
+      autoItinerary.push(`☕ Day${day} 下午：漫步「${s2}」，找一家有特色的咖啡馆休息拍照，享受悠闲时光`);
+      autoItinerary.push(`🍽️ Day${day} 晚餐：「${f2}」——${dest}高评分餐厅，建议提前预约`);
+      if(i<days-1) autoItinerary.push(`🌙 Day${day} 晚上：逛逛「${s3}」周边，「${f3}」吃个宵夜，感受${dest}的夜生活`);
+    }
+    // 美食总结
+    autoItinerary.push(`📌 美食总结：${dest}必吃清单 — ${recs.foods.slice(0,6).join('、')}`);
+    // 自动生成打包清单
+    const autoChecklist = [
+      '护照/签证','机票/火车票',`${dest}酒店预订确认`,'充电器/转换插头',
+      '防晒霜','舒适步行鞋','相机/手机','当地货币/信用卡',
+      '常用药品','雨伞/雨衣','便携充电宝','小背包/斜挎包',
+      '墨镜','帽子','轻薄外套','泳衣（如有海滩）'
+    ];
+
+    DB.travels.push({id:uid(), dest, start, end, itineraries:autoItinerary.map(t=>({text:t, done:false})), checklist:autoChecklist.map(c=>({text:c, checked:false})), created:todayStr()});
+    document.getElementById('travelDest').value='';
+    document.getElementById('travelStart').value='';
+    document.getElementById('travelEnd').value='';
+    if(btn){ btn.textContent='创建计划'; btn.disabled=false; }
+    saveDB();
+    renderTravels();
+  }).catch(() => {
+    const autoItinerary = [];
+    const recs = {foods: MORE_SUGGESTIONS.foods, spots: MORE_SUGGESTIONS.spots};
+    for(let i=0;i<days;i++){
+      const day = i+1;
+      autoItinerary.push(`☀️ Day${day}：睡到自然醒 → ${recs.spots[i%8]} → 品尝${dest}${recs.foods[i%8]} → 下午茶 → ${recs.foods[(i+3)%8]}晚餐`);
+    }
+    DB.travels.push({id:uid(), dest, start, end, itineraries:autoItinerary.map(t=>({text:t, done:false})), checklist:TRAVEL_TEMPLATES.default.checklist.map(c=>({text:c, checked:false})), created:todayStr()});
+    document.getElementById('travelDest').value='';
+    document.getElementById('travelStart').value='';
+    document.getElementById('travelEnd').value='';
+    if(btn){ btn.textContent='创建计划'; btn.disabled=false; }
+    saveDB();
+    renderTravels();
+  });
+}
+function delTravel(id){
+  DB.travels = DB.travels.filter(t=>t.id!==id);
+  saveDB();
+  renderTravels();
+}
+function addItinerary(id){
+  const text = prompt('行程安排：');
+  if(text) { DB.travels.find(t=>t.id===id).itineraries.push({text, done:false}); saveDB(); renderTravels(); }
+}
+function toggleItinerary(tid, idx){
+  const t = DB.travels.find(x=>x.id===tid);
+  t.itineraries[idx].done = !t.itineraries[idx].done;
+  saveDB();
+  renderTravels();
+}
+function addChecklistItem(id){
+  const text = prompt('打包清单项：');
+  if(text) { DB.travels.find(t=>t.id===id).checklist.push({text, checked:false}); saveDB(); renderTravels(); }
+}
+function toggleCheck(tid, idx){
+  const t = DB.travels.find(x=>x.id===tid);
+  t.checklist[idx].checked = !t.checklist[idx].checked;
+  saveDB();
+  renderTravels();
+}
+function renderTravels(){
+  const list = document.getElementById('travelList');
+  list.innerHTML='';
+  if(DB.travels.length===0) list.innerHTML='<div class="card" style="text-align:center;padding:32px"><p style="color:var(--text2);font-size:14px;margin-bottom:8px">🌍 还没有旅行计划</p><p style="color:var(--text2);font-size:12px">输入目的地和日期，自动生成美食向轻松旅行计划 🍜</p></div>';
+  [...DB.travels].reverse().forEach(t=>{
+    const days = t.start&&t.end? Math.ceil((new Date(t.end)-new Date(t.start))/(86400000))+1 : 0;
+    const doneCount = t.itineraries.filter(i=>i.done).length;
+    const totalCount = t.itineraries.length;
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
+        <div>
+          <h4 style="font-size:18px">🗻 ${t.dest} <span style="font-size:13px;color:var(--text2);font-weight:400">${days}天 · 轻松美食之旅</span></h4>
+          <div class="meta">${t.start} → ${t.end||''}</div>
+          ${totalCount>0?`<div class="progress" style="margin-top:8px;width:200px"><div class="progress-fill" style="width:${Math.round(doneCount/totalCount*100)}%"></div></div><span style="font-size:11px;color:var(--text2)">行程完成 ${doneCount}/${totalCount}</span>`:''}
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="delTravel('${t.id}')">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px">
+        <div>
+          <div style="font-weight:600;margin-bottom:6px;font-size:14px">📋 行程安排</div>
+          <button class="btn btn-sm btn-outline" onclick="addItinerary('${t.id}')">+ 添加</button>
+          <div style="margin-top:6px">
+            ${t.itineraries.map((it,i)=>`<div class="todo-item" style="padding:8px 10px;margin-bottom:4px;font-size:13px"><div class="cb ${it.done?'checked':''}" onclick="toggleItinerary('${t.id}',${i})" style="width:18px;height:18px"></div><span class="todo-text" style="font-size:13px${it.done?';text-decoration:line-through;color:var(--text2)':''}">${it.text}</span></div>`).join('')||'<p style="color:var(--text2);font-size:12px">暂无</p>'}
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:6px;font-size:14px">🎒 打包清单</div>
+          <button class="btn btn-sm btn-outline" onclick="addChecklistItem('${t.id}')">+ 添加</button>
+          <div style="margin-top:6px">
+            ${t.checklist.map((c,i)=>`<div class="todo-item" style="padding:8px 10px;margin-bottom:4px;font-size:13px"><div class="cb ${c.checked?'checked':''}" onclick="toggleCheck('${t.id}',${i})" style="width:18px;height:18px"></div><span class="todo-text" style="font-size:13px${c.checked?';text-decoration:line-through;color:var(--text2)':''}">${c.text}</span></div>`).join('')||'<p style="color:var(--text2);font-size:12px">暂无</p>'}
+          </div>
+        </div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// ===================== 7. 雅思英语学习 =====================
+let ieltsSub = 'speaking';
+
+// 雅思学习材料库
+const IELTS_RESOURCES = {
+  speaking: {
+    title:'🎤 雅思口语学习资源',
+    materials:[
+      {name:'IELTS Speaking Band 9 Sample (YouTube)', url:'https://www.youtube.com/results?search_query=ielts+speaking+band+9+sample+2024', desc:'高分口语范例视频，模仿发音和表达'},
+      {name:'IELTS Liz Speaking Tips', url:'https://ieltsliz.com/ielts-speaking/', desc:'Liz老师的口语技巧，Part1-3全覆盖'},
+      {name:'IELTS Speaking Topics 2024 (IELTS Advantage)', url:'https://www.ieltsadvantage.com/speaking/', desc:'最新口语话题库，含范文'},
+      {name:'BBC Learning English - 6 Minute English', url:'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english', desc:'每日6分钟英语，适合影子跟读'},
+      {name:'YouGlish 发音查询', url:'https://youglish.com/', desc:'搜索任何单词/短语的真实发音视频'},
+      {name:'IELTS Podcast Speaking', url:'https://www.ieltspodcast.com/ielts-speaking/', desc:'口语播客，可听可跟读'},
+    ],
+    dailyTip:'💡 在国外生活是最大优势！建议每天找机会和本地人聊天15分钟，记录不会表达的词回来查。'
+  },
+  listening: {
+    title:'🎧 雅思听力学习资源',
+    materials:[
+      {name:'BBC Sounds / Podcasts', url:'https://www.bbc.co.uk/sounds', desc:'BBC广播和播客，训练英音听力'},
+      {name:'TED Talks', url:'https://www.ted.com/talks', desc:'TED演讲，练习学术场景听力'},
+      {name:'IELTS Online Tests - Listening', url:'https://ieltsonlinetests.com/ielts-listening-tests', desc:'免费在线听力模考'},
+      {name:'YouTube - IELTS Listening Practice', url:'https://www.youtube.com/results?search_query=ielts+listening+practice+test+2024', desc:'YouTube听力练习视频'},
+      {name:'ESL Lab Listening', url:'https://www.esl-lab.com/', desc:'分级听力练习，从易到难'},
+    ],
+    dailyTip:'💡 听的时候做精听：第一遍听懂大意，第二遍逐句听写，第三遍对照原文。'
+  },
+  reading: {
+    title:'📖 雅思阅读学习资源',
+    materials:[
+      {name:'IELTS Online Tests - Reading', url:'https://ieltsonlinetests.com/ielts-reading-tests', desc:'免费在线阅读模考'},
+      {name:'The Guardian', url:'https://www.theguardian.com/international', desc:'卫报，雅思阅读常见文章来源'},
+      {name:'IELTS Liz Reading', url:'https://ieltsliz.com/ielts-reading-lessons-information-and-tips/', desc:'阅读技巧和题型讲解'},
+      {name:'IELTS Advantage Reading', url:'https://www.ieltsadvantage.com/reading/', desc:'阅读策略和技巧'},
+      {name:'Skimming & Scanning 练习', url:'https://www.bbc.co.uk/teach/skillswise/skimming-and-scanning/zd39f4j', desc:'BBC快速阅读技巧练习'},
+    ],
+    dailyTip:'💡 练习时先读题再读文章，控制每篇20分钟。注意T/F/NG和Heading题是最容易失分的。'
+  },
+  writing: {
+    title:'✍ 雅思写作学习资源',
+    materials:[
+      {name:'IELTS Liz Writing Task 1', url:'https://ieltsliz.com/ielts-writing-task-1-lessons-and-tips/', desc:'Task1图表题写作技巧'},
+      {name:'IELTS Liz Writing Task 2', url:'https://ieltsliz.com/ielts-writing-task-2/', desc:'Task2议论文写作技巧'},
+      {name:'IELTS Advantage Writing', url:'https://www.ieltsadvantage.com/writing/', desc:'写作高分策略'},
+      {name:'Grammarly', url:'https://www.grammarly.com/', desc:'语法检查工具，写完自查'},
+      {name:'Write & Improve (Cambridge)', url:'https://writeandimprove.com/', desc:'剑桥大学免费写作批改，AI即时评分'},
+    ],
+    dailyTip:'💡 Task2占分更多，先写Task2。每篇写完后用Grammarly检查语法，再用Write&Improve打分。'
+  }
+};
+
+// 每日自动生成计划
+const IELTS_WEEKLY_PLAN = {
+  speaking: [
+    {text:'🎤 影子跟读练习：选一段BBC 6 Minute English，跟读3遍录音', time:'15分钟', level:'daily'},
+    {text:'🎤 Part1话题练习：随机抽取3个Part1话题，每个回答30秒并录音', time:'15分钟', level:'daily'},
+    {text:'🎤 Part2话题卡练习：抽1个话题卡，准备1分钟，说2分钟并录音回听', time:'20分钟', level:'every_other'},
+    {text:'🎤 即兴对话：用英语描述你今天遇到的3件事，每个至少1分钟', time:'10分钟', level:'daily'},
+    {text:'🎤 高级词汇替换：把日常表达升级为雅思7+词汇，练习5组', time:'10分钟', level:'every_other'},
+    {text:'🎤 模拟考官对话：找一个Part2/3话题，自问自答全程录音', time:'15分钟', level:'every_other'},
+  ],
+  listening: [
+    {text:'🎧 精听练习：选剑桥真题1个Section，逐句听写', time:'20分钟', level:'daily'},
+    {text:'🎧 泛听训练：BBC新闻/TED演讲20分钟，做大意概括', time:'20分钟', level:'daily'},
+    {text:'🎧 同义替换整理：从听力原文中找出10组同义替换并记录', time:'10分钟', level:'every_other'},
+  ],
+  reading: [
+    {text:'📖 限时阅读：1篇雅思阅读文章，20分钟内完成并批改', time:'25分钟', level:'daily'},
+    {text:'📖 词汇积累：从阅读文章中整理15个生词，造句记忆', time:'10分钟', level:'daily'},
+  ],
+  writing: [
+    {text:'✍ Task2练习：写1篇250字议论文并自查语法', time:'30分钟', level:'every_other'},
+    {text:'✍ Task1练习：写1篇图表描述作文', time:'20分钟', level:'every_other'},
+    {text:'✍ 范文分析：精读1篇7+范文，分析结构和表达', time:'15分钟', level:'every_other'},
+  ]
+};
+
+function generateIeltsPlan(){
+  const today = new Date();
+  const dayOfYear = Math.floor((today - new Date(today.getFullYear(),0,0)) / 86400000);
+  const planDate = todayStr();
+
+  // 检查今天是否已有计划
+  if(DB.ielts._plans && DB.ielts._plans[planDate]){
+    renderIeltsPlan(DB.ielts._plans[planDate]);
+    return;
+  }
+
+  // 生成今日计划：口语每天3-4个任务，其他模块1-2个
+  const plan = { date: planDate, tasks: [] };
+  const isEvenDay = dayOfYear % 2 === 0;
+
+  // 口语 - 重点，每天4个任务
+  const speakingTasks = IELTS_WEEKLY_PLAN.speaking.filter(t=>t.level==='daily'||(t.level==='every_other'&&isEvenDay));
+  plan.tasks.push(...speakingTasks.map(t=>({...t, sub:'speaking', done:false, planId:uid()})));
+
+  // 听力 - 每天2个
+  const listeningTasks = IELTS_WEEKLY_PLAN.listening.filter(t=>t.level==='daily'||(t.level==='every_other'&&!isEvenDay));
+  plan.tasks.push(...listeningTasks.map(t=>({...t, sub:'listening', done:false, planId:uid()})));
+
+  // 阅读 - 每天2个
+  const readingTasks = IELTS_WEEKLY_PLAN.reading.filter(t=>t.level==='daily');
+  plan.tasks.push(...readingTasks.map(t=>({...t, sub:'reading', done:false, planId:uid()})));
+
+  // 写作 - 隔天1-2个
+  if(isEvenDay){
+    const writingTasks = IELTS_WEEKLY_PLAN.writing.filter(t=>t.level==='every_other');
+    plan.tasks.push(...writingTasks.map(t=>({...t, sub:'writing', done:false, planId:uid()})));
+  }
+
+  if(!DB.ielts._plans) DB.ielts._plans = {};
+  DB.ielts._plans[planDate] = plan;
+
+  // 自动将计划任务写入对应的DB.ielts子模块
+  plan.tasks.forEach(t=>{
+    DB.ielts[t.sub].push({id:t.planId, text:`${t.text} [${t.time}]`, done:false, date:planDate, isPlan:true});
+  });
+
+  saveDB();
+  renderIeltsPlan(plan);
+  renderIeltsTasks();
+}
+
+function renderIeltsPlan(plan){
+  const wrap = document.getElementById('ieltsPlan');
+  if(!plan){
+    wrap.innerHTML = '<p style="color:var(--text2);font-size:13px;padding:12px">点击"重新生成今日计划"按钮开始</p>';
+    return;
+  }
+  const subs = {speaking:'🎤 口语', listening:'🎧 听力', reading:'📖 阅读', writing:'✍ 写作'};
+  let html = '';
+  Object.entries(subs).forEach(([sub, label])=>{
+    const tasks = plan.tasks.filter(t=>t.sub===sub);
+    if(tasks.length===0) return;
+    html += `<div style="margin-bottom:10px"><b style="font-size:14px;color:var(--purple)">${label}</b>`;
+    tasks.forEach(t=>{
+      html += `<div class="task-row${t.done?' done':''}" style="margin:4px 0">
+        <div class="cb ${t.done?'checked':''}" onclick="togglePlanTask('${t.planId}','${sub}')"></div>
+        <span class="task-text" style="font-size:13px">${t.text}</span>
+        <span style="color:var(--text2);font-size:11px;white-space:nowrap">${t.time}</span>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  html += `<div style="background:rgba(175,82,222,0.06);padding:10px 14px;border-radius:10px;margin-top:8px;font-size:13px;line-height:1.8">
+    <b>🎯 今日重点：口语（国外生活优势！）</b><br>
+    ${IELTS_RESOURCES.speaking.dailyTip}
+  </div>`;
+  wrap.innerHTML = html;
+}
+
+function togglePlanTask(planId, sub){
+  // 切换计划中的任务状态
+  const planDate = todayStr();
+  const plan = DB.ielts._plans?.[planDate];
+  if(plan){
+    const pt = plan.tasks.find(t=>t.planId===planId);
+    if(pt) pt.done = !pt.done;
+  }
+  // 同步切换DB.ielts中的任务
+  const task = DB.ielts[sub].find(t=>t.id===planId);
+  if(task){ task.done = !task.done; }
+  saveDB();
+  renderIeltsPlan(plan);
+  renderIeltsTasks();
+}
+
+function renderIeltsResources(){
+  const wrap = document.getElementById('ieltsResources');
+  const res = IELTS_RESOURCES[ieltsSub];
+  if(!res) return;
+  let html = `<p style="font-size:12px;color:var(--text2);margin-bottom:8px">${res.dailyTip}</p>`;
+  res.materials.forEach(m=>{
+    html += `<div class="news-item" style="margin-bottom:6px;cursor:pointer" onclick="window.open('${m.url}','_blank')">
+      <div style="font-weight:600;font-size:14px;color:var(--purple)">🔗 ${m.name}</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">${m.desc}</div>
+    </div>`;
+  });
+  wrap.innerHTML = html;
+}
+
+document.getElementById('ieltsSub').addEventListener('click',e=>{
+  if(e.target.classList.contains('ielts-sub')){
+    document.querySelectorAll('#ieltsSub .ielts-sub').forEach(s=>s.classList.remove('active'));
+    e.target.classList.add('active');
+    ieltsSub = e.target.dataset.sub;
+    renderIeltsTasks();
+    renderIeltsResources();
+  }
+});
+function addIeltsTask(){
+  const input = document.getElementById('ieltsInput');
+  const text = input.value.trim();
+  if(!text) return;
+  DB.ielts[ieltsSub].push({id:uid(), text, done:false, date:todayStr(), isPlan:false});
+  input.value='';
+  saveDB();
+  renderIeltsTasks();
+}
+function toggleIeltsTask(sub, id){
+  const t = DB.ielts[sub].find(x=>x.id===id);
+  if(t){ t.done=!t.done; saveDB(); renderIeltsTasks(); renderIeltsPlan(DB.ielts._plans?.[todayStr()]); }
+}
+function delIeltsTask(sub, id){
+  DB.ielts[sub] = DB.ielts[sub].filter(x=>x.id!==id);
+  saveDB();
+  renderIeltsTasks();
+}
+function renderIeltsTasks(){
+  const list = document.getElementById('ieltsTaskList');
+  list.innerHTML='';
+  const tasks = DB.ielts[ieltsSub]||[];
+  if(tasks.length===0) list.innerHTML='<p style="color:var(--text2);font-size:13px;padding:8px">暂无任务，点击上方按钮自动生成计划或手动添加</p>';
+  [...tasks].reverse().forEach(t=>{
+    const div=document.createElement('div');
+    div.className='task-row'+(t.done?' done':'');
+    div.innerHTML=`
+      <div class="cb ${t.done?'checked':''}" onclick="toggleIeltsTask('${ieltsSub}','${t.id}')"></div>
+      <span class="task-text">${t.text}</span>
+      <span style="color:var(--text2);font-size:11px">${t.date}</span>
+      ${t.isPlan?'<span class="badge" style="background:rgba(175,82,222,0.12);color:var(--purple)">计划</span>':''}
+      <button class="btn btn-sm btn-danger" onclick="delIeltsTask('${ieltsSub}','${t.id}')">✕</button>`;
+    list.appendChild(div);
+  });
+  renderIeltsStats();
+}
+function renderIeltsStats(){
+  const all = ['speaking','listening','reading','writing'].flatMap(s=>DB.ielts[s]);
+  const done = all.filter(t=>t.done).length;
+  const total = all.length;
+  const rate = total? Math.round(done/total*100):0;
+  document.getElementById('ieltsRate').textContent = rate+'%';
+  document.getElementById('ieltsDone').textContent = done;
+  document.getElementById('ieltsRemain').textContent = total-done;
+  if(all.length>0){
+    const first = all.map(t=>t.date).sort()[0];
+    const days = Math.floor((new Date()-new Date(first))/(86400000))+1;
+    document.getElementById('ieltsDays').textContent = days;
+  }else{
+    document.getElementById('ieltsDays').textContent = 0;
+  }
+}
+
+// ===================== 8. 饮食拍照 =====================
+let foodFiles = {};
+let foodPreviewImg = null;
+
+// 常见食物数据库（每100g数据：热量/蛋白质/碳水/脂肪）
+const FOOD_DB = [
+  // 肉类
+  {name:'鸡胸肉（熟）', cal:165, pro:31, carbs:0, fat:3.6, cat:'肉类'},
+  {name:'鸡腿肉（去皮）', cal:173, pro:28, carbs:0, fat:7, cat:'肉类'},
+  {name:'牛肉（瘦）', cal:250, pro:26, carbs:0, fat:15, cat:'肉类'},
+  {name:'牛排（西冷）', cal:271, pro:25, carbs:0, fat:19, cat:'肉类'},
+  {name:'猪里脊', cal:155, pro:20, carbs:0, fat:7.5, cat:'肉类'},
+  {name:'三文鱼', cal:208, pro:20, carbs:0, fat:13, cat:'肉类'},
+  {name:'虾仁', cal:99, pro:24, carbs:0.2, fat:0.3, cat:'肉类'},
+  {name:'鸡蛋（水煮）', cal:155, pro:13, carbs:1.1, fat:11, cat:'肉类'},
+  {name:'蛋白（鸡蛋）', cal:52, pro:11, carbs:0.7, fat:0.2, cat:'肉类'},
+  {name:'金枪鱼罐头（水浸）', cal:116, pro:26, carbs:0, fat:0.8, cat:'肉类'},
+  // 主食
+  {name:'白米饭', cal:116, pro:2.6, carbs:26, fat:0.3, cat:'主食'},
+  {name:'糙米饭', cal:111, pro:2.6, carbs:23, fat:0.9, cat:'主食'},
+  {name:'全麦面包', cal:247, pro:13, carbs:41, fat:3.4, cat:'主食'},
+  {name:'白面包', cal:265, pro:9, carbs:49, fat:3.2, cat:'主食'},
+  {name:'燕麦片', cal:367, pro:13.5, carbs:61, fat:6.5, cat:'主食'},
+  {name:'意大利面（熟）', cal:131, pro:5, carbs:25, fat:1.1, cat:'主食'},
+  {name:'红薯', cal:86, pro:1.6, carbs:20, fat:0.1, cat:'主食'},
+  {name:'土豆', cal:77, pro:2, carbs:17, fat:0.1, cat:'主食'},
+  {name:'玉米', cal:112, pro:3.3, carbs:22, fat:1.5, cat:'主食'},
+  // 蔬菜
+  {name:'西兰花', cal:34, pro:2.8, carbs:7, fat:0.4, cat:'蔬菜'},
+  {name:'菠菜', cal:23, pro:2.9, carbs:3.6, fat:0.4, cat:'蔬菜'},
+  {name:'生菜', cal:15, pro:1.4, carbs:2.9, fat:0.2, cat:'蔬菜'},
+  {name:'番茄', cal:18, pro:0.9, carbs:3.9, fat:0.2, cat:'蔬菜'},
+  {name:'黄瓜', cal:16, pro:0.7, carbs:3.6, fat:0.1, cat:'蔬菜'},
+  {name:'胡萝卜', cal:41, pro:0.9, carbs:10, fat:0.2, cat:'蔬菜'},
+  {name:'牛油果', cal:160, pro:2, carbs:9, fat:15, cat:'蔬菜'},
+  // 水果
+  {name:'香蕉', cal:89, pro:1.1, carbs:23, fat:0.3, cat:'水果'},
+  {name:'苹果', cal:52, pro:0.3, carbs:14, fat:0.2, cat:'水果'},
+  {name:'橙子', cal:47, pro:0.9, carbs:12, fat:0.1, cat:'水果'},
+  {name:'蓝莓', cal:57, pro:0.7, carbs:14, fat:0.3, cat:'水果'},
+  {name:'草莓', cal:32, pro:0.7, carbs:8, fat:0.3, cat:'水果'},
+  // 乳制品
+  {name:'全脂牛奶', cal:61, pro:3.2, carbs:4.8, fat:3.3, cat:'乳制品'},
+  {name:'脱脂牛奶', cal:34, pro:3.4, carbs:5, fat:0.1, cat:'乳制品'},
+  {name:'希腊酸奶', cal:97, pro:10, carbs:4, fat:5, cat:'乳制品'},
+  {name:'奶酪（切达）', cal:403, pro:25, carbs:1.3, fat:33, cat:'乳制品'},
+  {name:'乳清蛋白粉', cal:380, pro:80, carbs:5, fat:4, cat:'乳制品'},
+  // 零食/饮品
+  {name:'杏仁', cal:579, pro:21, carbs:22, fat:50, cat:'零食'},
+  {name:'花生酱', cal:588, pro:25, carbs:20, fat:50, cat:'零食'},
+  {name:'黑巧克力（70%）', cal:598, pro:7.8, carbs:46, fat:43, cat:'零食'},
+  {name:'拿铁咖啡', cal:56, pro:2.8, carbs:5.4, fat:2.6, cat:'饮品'},
+  {name:'美式咖啡', cal:2, pro:0.1, carbs:0, fat:0, cat:'饮品'},
+  {name:'橙汁', cal:45, pro:0.7, carbs:10, fat:0.2, cat:'饮品'},
+  {name:'可乐', cal:42, pro:0, carbs:10.6, fat:0, cat:'饮品'},
+  // 快餐/外食
+  {name:'汉堡', cal:295, pro:17, carbs:30, fat:14, cat:'快餐'},
+  {name:'披萨（芝士）', cal:266, pro:11, carbs:33, fat:10, cat:'快餐'},
+  {name:'寿司（三文鱼）', cal:140, pro:7, carbs:20, fat:3, cat:'快餐'},
+  {name:'沙拉（凯撒）', cal:180, pro:10, carbs:10, fat:12, cat:'快餐'},
+  {name:'拉面', cal:110, pro:4, carbs:16, fat:3, cat:'快餐'},
+  {name:'炒饭', cal:163, pro:4.5, carbs:25, fat:5, cat:'快餐'},
+];
+
+function searchFoodDB(query){
+  const wrap = document.getElementById('foodSearchResults');
+  if(!query || query.length<1){ wrap.innerHTML=''; return; }
+  const q = query.toLowerCase();
+  const results = FOOD_DB.filter(f=>f.name.toLowerCase().includes(q)).slice(0,10);
+  wrap.innerHTML = results.map(f=>`
+    <span class="tag" style="cursor:pointer;padding:6px 10px;font-size:12px;background:rgba(123,47,247,0.08);color:var(--primary);border-radius:8px" 
+      onclick="selectFoodFromDB('${f.name}',${f.cal},${f.pro},${f.carbs},${f.fat})" 
+      title="${f.cat} | 热量:${f.cal}千卡 蛋白:${f.pro}g 碳水:${f.carbs}g 脂肪:${f.fat}g">
+      ${f.name} (${f.cal}千卡)
+    </span>
+  `).join('');
+  if(results.length===0) wrap.innerHTML='<span style="font-size:12px;color:var(--text2)">未找到，可以手动输入</span>';
+}
+function selectFoodFromDB(name, cal, pro, carbs, fat){
+  document.getElementById('foodName').value = name;
+  document.getElementById('foodProtein').value = pro;
+  document.getElementById('foodCarbsVal').value = carbs;
+  document.getElementById('foodFatVal').value = fat;
+  document.getElementById('foodServing').value = '100';
+  document.getElementById('foodSearchResults').innerHTML='';
+  document.getElementById('foodSearch').value='';
+  autoCalcNutrition();
+}
+
+function saveFoodBody(){
+  const h = parseFloat(document.getElementById('foodHeight').value);
+  const w = parseFloat(document.getElementById('foodWeight').value);
+  if(h&&w){
+    DB.settings.height = h;
+    DB.settings.weight = w;
+    saveDB();
+    updateFoodBMI();
+  }
+}
+function updateFoodBMI(){
+  const h = DB.settings.height, w = DB.settings.weight;
+  if(h&&w){
+    const bmi = (w/((h/100)**2)).toFixed(1);
+    let status='', color='';
+    if(bmi<18.5){ status='偏瘦'; color='var(--orange)'; }
+    else if(bmi<24){ status='正常'; color='var(--green)'; }
+    else if(bmi<28){ status='偏胖'; color='var(--orange)'; }
+    else { status='肥胖'; color='var(--pink)'; }
+    document.getElementById('foodBMI').textContent = `BMI: ${bmi} (${status})`;
+    const bmr = Math.round(10*w + 6.25*h - 5*25 + 5);
+    const tdee = Math.round(bmr*1.55);
+    DB.settings.foodTarget = tdee;
+    document.getElementById('foodTargetCal').textContent = tdee;
+    // 增肌塑形三大营养素目标
+    const proTarget = Math.round(w*2);        // 蛋白质 2g/kg
+    const fatTarget = Math.round(tdee*0.25/9); // 脂肪 25%热量
+    const carbsTarget = Math.round((tdee - proTarget*4 - fatTarget*9)/4); // 碳水补足
+    DB.settings.proTarget = proTarget;
+    DB.settings.carbsTarget = carbsTarget;
+    DB.settings.fatTarget = fatTarget;
+    document.getElementById('foodBMR').innerHTML = `
+      <span>基础代谢 BMR: <b>${bmr}千卡</b> | 每日消耗 TDEE: <b>${tdee}千卡</b></span><br>
+      <span style="margin-top:4px;display:inline-block">🎯 增肌塑形每日目标：
+        <b style="color:var(--green)">蛋白质 ${proTarget}g</b> · 
+        <b style="color:var(--orange)">碳水 ${carbsTarget}g</b> · 
+        <b style="color:var(--pink)">脂肪 ${fatTarget}g</b> · 
+        <b style="color:var(--primary)">总热量 ${tdee}千卡</b>
+      </span>`;
+    saveDB();
+  }
+}
+function renderFood(){
+  const date = document.getElementById('foodDate').value || todayStr();
+  document.getElementById('foodDate').value = date;
+  const foods = DB.foods[date]||[];
+  const totalCal = foods.reduce((s,f)=>s+(f.cal||0),0);
+  const totalPro = foods.reduce((s,f)=>s+(f.protein||0),0);
+  const totalCarbs = foods.reduce((s,f)=>s+(f.carbs||0),0);
+  const totalFat = foods.reduce((s,f)=>s+(f.fat||0),0);
+  document.getElementById('foodTodayCal').textContent = totalCal;
+  document.getElementById('foodProtein').textContent = totalPro+'g';
+  document.getElementById('foodCarbs').textContent = totalCarbs+'g';
+  document.getElementById('foodFat').textContent = totalFat+'g';
+  const list = document.getElementById('foodList');
+  list.innerHTML='';
+  if(foods.length===0) list.innerHTML='<p style="color:var(--text2);font-size:13px;padding:8px">当日无饮食记录，拍照或搜索食物开始记录</p>';
+  foods.forEach(f=>{
+    const div=document.createElement('div');
+    div.className='record-item';
+    div.innerHTML=`
+      <div class="left">
+        ${f.img?`<img src="${f.img}" style="width:40px;height:40px;border-radius:8px;object-fit:cover">`:''}
+        <span>${f.name||'未知食物'}</span>
+        <span style="color:var(--text2)">${f.cal||0}千卡 · P:${f.protein||0}g C:${f.carbs||0}g F:${f.fat||0}g</span>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="delFood('${date}','${f.id}')">✕</button>`;
+    list.appendChild(div);
+  });
+  if(DB.settings.height) document.getElementById('foodHeight').value = DB.settings.height;
+  if(DB.settings.weight) document.getElementById('foodWeight').value = DB.settings.weight;
+  updateFoodBMI();
+  renderFoodAdvice(totalCal, totalPro, totalCarbs, totalFat);
+}
+// 自动计算热量（蛋白质×4 + 碳水×4 + 脂肪×9）
+function autoCalcNutrition(){
+  const pro = parseFloat(document.getElementById('foodProtein').value)||0;
+  const carbs = parseFloat(document.getElementById('foodCarbsVal').value)||0;
+  const fat = parseFloat(document.getElementById('foodFatVal').value)||0;
+  const serving = parseFloat(document.getElementById('foodServing').value)||100;
+  const calPer100 = pro*4 + carbs*4 + fat*9;
+  const calTotal = Math.round(calPer100 * serving / 100);
+  document.getElementById('foodCal').value = calTotal;
+  document.getElementById('autoCalcNote').innerHTML = 
+    `💡 每100g热量=${Math.round(calPer100)}千卡 | 实际份量${serving}g=${calTotal}千卡（蛋白质×4 + 碳水×4 + 脂肪×9）`;
+}
+
+function addFood(){
+  const date = document.getElementById('foodDate').value || todayStr();
+  const name = document.getElementById('foodName').value.trim();
+  const cal = parseInt(document.getElementById('foodCal').value)||0;
+  const pro = parseFloat(document.getElementById('foodProtein').value)||0;
+  const carbs = parseFloat(document.getElementById('foodCarbsVal').value)||0;
+  const fat = parseFloat(document.getElementById('foodFatVal').value)||0;
+  const serving = parseFloat(document.getElementById('foodServing').value)||100;
+  if(!name){ alert('请输入食物名称或从数据库选择'); return; }
+  if(!DB.foods[date]) DB.foods[date]=[];
+  DB.foods[date].push({id:uid(), name, cal, protein:pro, carbs, fat, weight:serving, img:foodFiles[date]||null});
+  foodFiles = {};
+  foodPreviewImg = null;
+  document.getElementById('foodName').value='';
+  document.getElementById('foodCal').value='';
+  document.getElementById('foodProtein').value='';
+  document.getElementById('foodCarbsVal').value='';
+  document.getElementById('foodFatVal').value='';
+  document.getElementById('foodServing').value='100';
+  document.getElementById('foodPreview').innerHTML='';
+  document.getElementById('autoCalcNote').innerHTML='💡 热量=蛋白质×4 + 碳水×4 + 脂肪×9（自动按份量比例计算）';
+  saveDB();
+  renderFood();
+}
+function uploadFood(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const date = document.getElementById('foodDate').value || todayStr();
+    foodFiles[date] = ev.target.result;
+    foodPreviewImg = ev.target.result;
+    document.getElementById('foodPreview').innerHTML = `
+      <div style="margin-top:8px;text-align:center">
+        <img src="${ev.target.result}" style="max-width:200px;max-height:200px;border-radius:12px;object-fit:cover">
+        <p style="font-size:12px;color:var(--green);margin-top:4px">✅ 照片已就绪，请填写营养数据后添加</p>
+      </div>`;
+    // 提示用户
+    document.getElementById('foodZone').style.borderColor = 'var(--green)';
+    document.getElementById('foodZone').innerHTML = '📷 已拍照，可以重新拍摄';
+  };
+  reader.readAsDataURL(file);
+}
+function delFood(date, id){
+  DB.foods[date] = DB.foods[date].filter(f=>f.id!==id);
+  saveDB();
+  renderFood();
+}
+function renderFoodAdvice(cal, pro, carbs, fat){
+  const card = document.getElementById('foodAdviceCard');
+  const div = document.getElementById('foodAdvice');
+  const h = DB.settings.height, w = DB.settings.weight;
+  const target = DB.settings.foodTarget||2200;
+  if(cal===0){ card.style.display='none'; return; }
+  card.style.display='block';
+  let advice = '';
+  // 增肌三大营养素目标
+  const proGoal = DB.settings.proTarget || (w? Math.round(w*2):120);
+  const carbsGoal = DB.settings.carbsTarget || Math.round(target*0.45/4);
+  const fatGoal = DB.settings.fatTarget || Math.round(target*0.25/9);
+  if(h&&w){
+    const bmi = w/((h/100)**2);
+    if(bmi<18.5){
+      advice += `<p style="font-size:13px;line-height:1.6;margin-bottom:6px">⚖️ BMI ${bmi.toFixed(1)}，属于<b style="color:var(--orange)">偏瘦</b>。增肌需要热量盈余。</p>`;
+    }else if(bmi<24){
+      advice += `<p style="font-size:13px;line-height:1.6;margin-bottom:6px">⚖️ BMI ${bmi.toFixed(1)}，体重<b style="color:var(--green)">正常</b>。增肌塑形期保持。</p>`;
+    }else if(bmi<28){
+      advice += `<p style="font-size:13px;line-height:1.6;margin-bottom:6px">⚖️ BMI ${bmi.toFixed(1)}，属于<b style="color:var(--orange)">偏胖</b>。先减脂再增肌。</p>`;
+    }else{
+      advice += `<p style="font-size:13px;line-height:1.6;margin-bottom:6px">⚖️ BMI ${bmi.toFixed(1)}，需优先减脂。</p>`;
+    }
+  }
+  // 热量
+  if(cal < target - 300){
+    advice += `<p style="font-size:13px;line-height:1.6">📉 今日摄入 <b>${cal}千卡</b>，低于目标 ${target-cal}千卡。<b style="color:var(--orange)">建议增加碳水</b>（糙米、燕麦、红薯）。</p>`;
+  }else if(cal > target + 300){
+    advice += `<p style="font-size:13px;line-height:1.6">📈 今日摄入 <b>${cal}千卡</b>，高于目标 ${cal-target}千卡。</p>`;
+  }else{
+    advice += `<p style="font-size:13px;line-height:1.6">✅ 今日摄入 <b>${cal}千卡</b>，接近目标 <b>${target}千卡</b>。</p>`;
+  }
+  // 蛋白质
+  if(pro < proGoal*0.7){
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🥩 蛋白质 <b>${pro}g / ${proGoal}g</b>（还差 <b style="color:var(--pink)">${proGoal-pro}g</b>）。建议吃鸡胸肉、鸡蛋、牛肉、乳清蛋白。</p>`;
+  }else{
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🥩 蛋白质 <b>${pro}g / ${proGoal}g</b> ✅ 达标。</p>`;
+  }
+  // 碳水
+  if(carbs < carbsGoal*0.5){
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🍚 碳水 <b>${carbs}g / ${carbsGoal}g</b>（还差 <b style="color:var(--orange)">${carbsGoal-carbs}g</b>）。建议吃糙米、全麦面包、红薯。</p>`;
+  }else if(carbs > carbsGoal*1.3){
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🍚 碳水 <b>${carbs}g / ${carbsGoal}g</b>，略超标。</p>`;
+  }else{
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🍚 碳水 <b>${carbs}g / ${carbsGoal}g</b> ✅ 适中。</p>`;
+  }
+  // 脂肪
+  if(fat < fatGoal*0.5){
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🥑 脂肪 <b>${fat}g / ${fatGoal}g</b>（还差 <b style="color:var(--pink)">${fatGoal-fat}g</b>）。建议吃牛油果、坚果、橄榄油。</p>`;
+  }else if(fat > fatGoal*1.3){
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🥑 脂肪 <b>${fat}g / ${fatGoal}g</b>，略超标。</p>`;
+  }else{
+    advice += `<p style="font-size:13px;line-height:1.6;margin-top:4px">🥑 脂肪 <b>${fat}g / ${fatGoal}g</b> ✅ 适中。</p>`;
+  }
+  // 三大营养素占比分析
+  if(cal>0){
+    const proPct = Math.round(pro*4/cal*100);
+    const carbsPct = Math.round(carbs*4/cal*100);
+    const fatPct = Math.round(fat*9/cal*100);
+    advice += `<p style="font-size:12px;color:var(--text2);margin-top:6px;padding:8px;background:rgba(123,47,247,0.05);border-radius:8px">📊 今日三大营养素占比：<b style="color:var(--green)">蛋白质 ${proPct}%</b> | <b style="color:var(--orange)">碳水 ${carbsPct}%</b> | <b style="color:var(--pink)">脂肪 ${fatPct}%</b><br>🎯 增肌塑形推荐比例：30% / 45% / 25%</p>`;
+  }
+  div.innerHTML = advice;
+}
+
+// ===================== 9. 迪拜教育+安居业务工具箱 =====================
+
+// 迪拜 Outstanding 中小学数据库
+const DUBAI_SCHOOLS = [
+  {name:'Dubai College', cur:'英制', feesAED:'97,415-110,305', feesCNY:'约19-22万', note:'老牌名校·Al Sufouh·仅中学7-13年级'},
+  {name:'Kings\' School Al Barsha', cur:'英制', feesAED:'57,999-105,873', feesCNY:'约11-21万', note:'K12一贯制·Al Barsha·IBDP'},
+  {name:'Repton School', cur:'英制', feesAED:'57,178-102,753', feesCNY:'约11-20万', note:'Nad Al Sheba·寄宿可选·K12'},
+  {name:'Jumeirah English Speaking School (JESS)', cur:'英制/IB', feesAED:'54,129-104,544', feesCNY:'约11-21万', note:'两个校区·Arabian Ranches/Jumeirah'},
+  {name:'Dubai English Speaking College (DESC)', cur:'英制/IB', feesAED:'84,326-90,633', feesCNY:'约17-18万', note:'Academic City·仅中学·纯英式'},
+  {name:'GEMS Wellington International School', cur:'英制+IBDP', feesAED:'47,527-103,399', feesCNY:'约9-20万', note:'Al Sufouh·K12·IBDP'},
+  {name:'Nord Anglia International School Dubai', cur:'英制+IBDP', feesAED:'69,625-105,288', feesCNY:'约14-21万', note:'Al Barsha·全球连锁·设施一流'},
+  {name:'Safa Community School', cur:'英制+IBDP', feesAED:'54,437-89,440', feesCNY:'约11-18万', note:'Al Barsha·社区型·性价比高'},
+  {name:'Jumeirah College', cur:'英制', feesAED:'78,496-98,681', feesCNY:'约15-19万', note:'Al Safa·仅中学·学术强'},
+  {name:'Dubai British School (Emirates Hills)', cur:'英制', feesAED:'53,027-79,541', feesCNY:'约10-16万', note:'Emirates Hills·K12·英式纯正'},
+  {name:'Dubai British School (Jumeirah Park)', cur:'英制', feesAED:'65,719-111,799', feesCNY:'约13-22万', note:'Jumeirah Park·K12·设施新'},
+  {name:'Dubai International Academy (Emirates Hills)', cur:'IB一贯制', feesAED:'44,979-79,696', feesCNY:'约9-16万', note:'唯一Outstanding IB一贯制·Emirates Hills'},
+  {name:'Deira International School', cur:'英制+IB', feesAED:'44,616-89,889', feesCNY:'约9-18万', note:'Festival City·双轨制·K12'},
+  {name:'GEMS Dubai American Academy', cur:'美制', feesAED:'66,185-93,300', feesCNY:'约13-18万', note:'唯一Outstanding美制·Al Barsha'},
+  {name:'GEMS Modern Academy', cur:'印度+IB', feesAED:'38,246-73,876', feesCNY:'约8-15万', note:'Nad Al Sheba·双轨·学术极强'},
+  {name:'Kings\' School Dubai (Umm Suqeim)', cur:'英制', feesAED:'47,179-71,801', feesCNY:'约9-14万', note:'仅小学·Umm Suqeim·最早Outstanding'},
+  {name:'Victory Heights Primary School', cur:'英制', feesAED:'40,138-54,733', feesCNY:'约8-11万', note:'Sports City·仅小学·性价比'},
+  {name:'Horizons English School', cur:'英制', feesAED:'43,849-58,825', feesCNY:'约9-12万', note:'Al Wasl·仅小学·社区型'},
+  {name:'GEMS Jumeirah Primary School', cur:'英制', feesAED:'44,200-55,714', feesCNY:'约9-11万', note:'Al Safa·仅小学·2010年起Outstanding'},
+  {name:'Dubai English Speaking School (DESS)', cur:'英制', feesAED:'43,084-53,320', feesCNY:'约8-11万', note:'Umm Hurair·仅小学·老牌'},
+  {name:'Lycée Français International', cur:'法制', feesAED:'29,488-62,363', feesCNY:'约6-12万', note:'Oud Metha·法式·费用最低'},
+  {name:'Lycée Français Georges Pompidou', cur:'法制', feesAED:'31,276-50,700', feesCNY:'约6-10万', note:'Oud Metha·法式·K12'},
+];
+
+// 迪拜大学数据库
+const DUBAI_UNIS = [
+  {name:'伯明翰大学迪拜校区', qs:80, fees:'17-30万', scholarship:'最高30%', majors:'商科、法律、工程、心理、计算机', note:'英国罗素集团·迪拜国际学术城·学位等同英国本校'},
+  {name:'伍伦贡大学迪拜校区', qs:167, fees:'10-12万', scholarship:'10-20%', majors:'商科、会计、媒体、心理、计算机、工程', note:'澳大利亚名校·性价比之王·中国学生专属奖学金'},
+  {name:'索邦大学阿布扎比校区', qs:63, fees:'12-14万', scholarship:'最高15%', majors:'人文、商科、法律、心理、媒体', note:'法国顶级学府·阿布扎比Al Reem岛·法英双语'},
+  {name:'赫瑞瓦特大学迪拜校区', qs:256, fees:'10-14万', scholarship:'10-30%', majors:'商科、心理、传播设计、工程、计算机', note:'英国200年历史·迪拜知识园区·工程心理强势'},
+  {name:'米德赛克斯大学迪拜校区', qs:721, fees:'10-12万', scholarship:'最高20%', majors:'商科、教育、法律、媒体、计算机', note:'AACSB商学院认证·教育专业是亮点'},
+  {name:'罗切斯特理工学院(RIT)迪拜校区', qs:1001, fees:'10-13万', scholarship:'20-50%', majors:'计算机、工程、媒体、心理、商科', note:'美国理工名校·ABET认证·就业率92%'},
+  {name:'德蒙福特大学迪拜校区', qs:711, fees:'10-14万', scholarship:'最高30%', majors:'商科、心理学、室内设计、计算机', note:'英国百年名校·行业嵌入式教学·87%半年内就业'},
+];
+
+// 迪拜学区房热门区域
+const DUBAI_SCHOOL_AREAS = [
+  {area:'Al Barsha / Barsha South', schools:'Kings\' Al Barsha, GEMS Dubai American Academy, Nord Anglia, Safa Community School', note:'学校密集·中高端住宅·交通便利'},
+  {area:'Emirates Hills', schools:'Dubai International Academy, Dubai British School EH', note:'高端别墅区·高尔夫社区·近Marina'},
+  {area:'Nad Al Sheba', schools:'Repton School, GEMS Modern Academy', note:'新兴社区·近市中心·别墅为主'},
+  {area:'Al Safa / Jumeirah', schools:'Jumeirah College, GEMS Jumeirah Primary, Kings\' Umm Suqeim', note:'成熟社区·近海滩·老牌学区'},
+  {area:'Arabian Ranches', schools:'JESS Arabian Ranches', note:'家庭社区·别墅为主·安静宜居'},
+  {area:'Dubai Festival City', schools:'Deira International School', note:'滨水社区·购物中心·近机场'},
+  {area:'Academic City', schools:'Dubai English Speaking College (DESC)', note:'大学城·靠近多所大学分校'},
+];
+
+// Tab切换
+function switchDubaiTab(tab){
+  document.querySelectorAll('.dubai-tab').forEach(el=>el.style.display='none');
+  document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('dtab-'+tab+'-panel').style.display='block';
+  document.getElementById('dtab-'+tab).classList.add('active');
+  if(tab==='schools'){ renderDubaiSchools(); renderSchoolChecklist(); }
+  if(tab==='universities'){ renderDubaiUnis(); renderUniService(); }
+  if(tab==='property'){ renderSchoolAreas(); }
+  if(tab==='visa'){ renderVisaGuide(); }
+  if(tab==='content'){ renderDubai(); renderContentCalendar(); }
+  if(tab==='clients'){ renderClients(); }
+  if(tab==='strategy'){ renderStrategy(); renderDubaiDashboard(); renderPlan60(); }
+}
+
+// === 中小学 ===
+function renderDubaiSchools(){
+  let html = '';
+  DUBAI_SCHOOLS.forEach(s=>{
+    html += `<tr>
+      <td><b>${s.name}</b></td>
+      <td>${s.cur}</td>
+      <td>${s.feesAED}</td>
+      <td>${s.feesCNY}</td>
+      <td style="font-size:11px">${s.note}</td>
+    </tr>`;
+  });
+  document.getElementById('dubaiSchoolTable').innerHTML = html;
+}
+
+function renderSchoolChecklist(){
+  document.getElementById('dubaiSchoolChecklist').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px">
+      <div>
+        <b>📝 申请材料</b>
+        <ul style="margin:4px 0 0 16px;line-height:1.8">
+          <li>学生+家长护照首页复印件</li>
+          <li>签证+Emirates ID（可后补）</li>
+          <li>出生证明（英文公证+双认证）</li>
+          <li>疫苗卡（英文版）</li>
+          <li>近2年成绩单+老师评语（英文）</li>
+          <li>转学证明（英文公证+双认证）</li>
+        </ul>
+      </div>
+      <div>
+        <b>⏰ 申请时间线</b>
+        <ul style="margin:4px 0 0 16px;line-height:1.8">
+          <li>每年2次入学：9月/1月</li>
+          <li>建议提前6个月申请</li>
+          <li>申请费约525 AED（不退）</li>
+          <li>建议同时申请3所以上</li>
+          <li>8-9年级前转入最佳</li>
+          <li>入学考试：英语+数学+CAT4</li>
+        </ul>
+      </div>
+      <div style="grid-column:1/-1">
+        <b>💰 费用参考</b>
+        <ul style="margin:4px 0 0 16px;line-height:1.8">
+          <li>学费：2万-13万 AED/年（约4-26万 CNY）</li>
+          <li>校车：3,000-9,000 AED/年</li>
+          <li>校服+活动+餐费另计</li>
+          <li>每年可涨3-5%（KHDA批准后）</li>
+        </ul>
+      </div>
+      <div style="grid-column:1/-1;background:rgba(123,47,247,0.06);padding:10px;border-radius:8px">
+        <b>🎯 你的服务切入点</b><br>
+        <span style="font-size:12px;color:var(--text2)">提供学校实地考察、入学考试辅导对接、申请材料准备、签证办理协助、租房/买房对接——国内中介做不到的在地服务就是你的护城河。</span>
+      </div>
+    </div>`;
+}
+
+// === 大学 ===
+function renderDubaiUnis(){
+  let html = '';
+  DUBAI_UNIS.forEach(u=>{
+    html += `<tr>
+      <td><b>${u.name}</b></td>
+      <td>${u.qs}</td>
+      <td>${u.fees}</td>
+      <td>${u.scholarship}</td>
+      <td style="font-size:11px">${u.majors}</td>
+    </tr>`;
+  });
+  document.getElementById('dubaiUniTable').innerHTML = html;
+}
+
+function renderUniService(){
+  document.getElementById('dubaiUniService').innerHTML = `
+    <div style="font-size:13px;line-height:1.8">
+      <b>🎯 大学申请服务流程（你的服务项目）</b>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px">
+        <div class="warn-box" style="border-left-color:var(--primary)"><b>1. 需求评估</b><br>了解学生成绩、预算、专业偏好</div>
+        <div class="warn-box" style="border-left-color:var(--green)"><b>2. 选校方案</b><br>推荐3-5所匹配大学+保底方案</div>
+        <div class="warn-box" style="border-left-color:var(--orange)"><b>3. 材料准备</b><br>成绩单翻译、PS润色、推荐信指导</div>
+        <div class="warn-box" style="border-left-color:var(--pink)"><b>4. 申请递交</b><br>在线申请+跟踪进度+面试辅导</div>
+        <div class="warn-box" style="border-left-color:var(--primary)"><b>5. 签证住宿</b><br>家属签证/房产签证+租房对接</div>
+        <div class="warn-box" style="border-left-color:var(--green)"><b>6. 落地服务</b><br>接机·开户·医保·注册报到</div>
+      </div>
+      <p style="margin-top:12px;font-size:12px;color:var(--text2)">💰 收费参考：选校方案 3,000-5,000 CNY | 全程服务 15,000-30,000 CNY | 落地服务 5,000-10,000 CNY</p>
+    </div>`;
+}
+
+// === 房产 ===
+function renderSchoolAreas(){
+  let html = '';
+  DUBAI_SCHOOL_AREAS.forEach(a=>{
+    html += `<div class="warn-box" style="margin-bottom:8px">
+      <b>${a.area}</b><br>
+      <span style="font-size:12px">🏫 附近学校：${a.schools}</span><br>
+      <span style="font-size:12px;color:var(--text2)">📌 ${a.note}</span>
+    </div>`;
+  });
+  document.getElementById('dubaiSchoolArea').innerHTML = html;
+}
+
+// === 签证 ===
+function renderVisaGuide(){
+  document.getElementById('dubaiVisaGuide').innerHTML = `
+    <div style="font-size:13px;line-height:1.8">
+      <p>迪拜不提供18岁以下学生签证，学生需通过父母办理家属签证。以下是主要路径：</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+        <div class="warn-box"><b>🔹 工作签证 → 家属签证</b><br><span style="font-size:12px">最常见路径。父母获得迪拜工作签证后，为子女办理家属签证。需提供：亲子证明(出生证英文公证+双认证)、结婚证公证+双认证、租房合同/房产证明、工资证明。</span></div>
+        <div class="warn-box"><b>🔹 房产投资 → 居留签证</b><br><span style="font-size:12px">投资≥100万AED(约200万CNY)房产可获2年居留签证，再为子女办家属签证。<br>⚠️ <b>2026新政：两年房产签证已取消最低投资门槛（个人投资者）</b></span></div>
+        <div class="warn-box"><b>🔹 公司设立 → 工作签证</b><br><span style="font-size:12px">在迪拜自贸区设立公司，获得工作签证后再为子女办理家属签证。适合创业型家长。</span></div>
+        <div class="warn-box"><b>🔹 寄宿学校 → 学生签证</b><br><span style="font-size:12px">12岁以上学生入读寄宿学校，学校可代办签证。目前仅2所：Repton School和Swiss International School。费用约25-30万CNY/年全包。</span></div>
+      </div>
+      <div class="warn-box" style="margin-top:12px;border-left-color:var(--green)">
+        <b>💡 签证咨询服务（你的增值项）</b><br>
+        <span style="font-size:12px">为客户提供签证路径规划：分析客户情况→推荐最优签证方案→协助材料准备→跟进审批进度。可单独收费也可打包在综合服务中。</span>
+      </div>
+    </div>`;
+}
+
+// === 内容日历 ===
+function renderContentCalendar(){
+  const topics = [
+    {day:'周一', topic:'迪拜学校测评系列', tip:'选一所Outstanding学校做深度图文'},
+    {day:'周二', topic:'迪拜留学费用对比', tip:'学费+生活费真实数据，用表格对比'},
+    {day:'周三', topic:'迪拜生活vlog/图文', tip:'超市物价、交通、美食、日常'},
+    {day:'周四', topic:'大学申请攻略', tip:'名校分校申请流程、奖学金信息'},
+    {day:'周五', topic:'房产投资+教育结合', tip:'学区房区域分析、投资回报'},
+    {day:'周六', topic:'客户案例/成功故事', tip:'(匿名)已服务客户的经验分享'},
+    {day:'周日', topic:'热点话题/政策解读', tip:'签证新政、KHDA评级更新等'},
+  ];
+  document.getElementById('contentCalendar').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+      ${topics.map(t=>`
+        <div style="border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px">
+          <b>${t.day}</b>
+          <div style="color:var(--primary);margin:2px 0">${t.topic}</div>
+          <div style="color:var(--text2)">💡 ${t.tip}</div>
+        </div>
+      `).join('')}
+    </div>
+    <p style="font-size:11px;color:var(--text2);margin-top:8px">📌 建议：每天固定时间发布，保持账号活跃度。先做干货再软推广，建立信任后再转化。</p>`;
+}
+
+// === 客户管理 ===
+function renderClients(){
+  const list = document.getElementById('clientList');
+  const clients = DB.dubaiClients || [];
+  if(clients.length===0){
+    list.innerHTML = '<p style="color:var(--text2);font-size:13px;padding:12px">暂无客户，开始添加你的第一位客户吧！</p>';
+    return;
+  }
+  list.innerHTML = clients.map((c,i)=>{
+    const statusColors = {'初次接触':'var(--text2)','方案中':'var(--primary)','考察中':'var(--orange)','已签约':'var(--green)','完成':'var(--text2)'};
+    return `<div class="news-item" style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <span style="font-weight:600">${c.name}</span>
+        <span class="source source-xhs" style="margin-left:6px">${c.type}</span>
+        <span style="color:${statusColors[c.status]||'var(--text2)'};margin-left:6px;font-size:12px">● ${c.status}</span>
+        <span style="color:var(--text2);font-size:12px;margin-left:6px">${c.note}</span>
+        <span style="color:var(--text2);font-size:11px;margin-left:6px">${c.date}</span>
+      </div>
+      <div>
+        <select class="select" style="max-width:100px;font-size:11px" onchange="updateClientStatus(${i},this.value)">
+          <option value="">状态</option>
+          <option value="初次接触">初次接触</option>
+          <option value="方案中">方案中</option>
+          <option value="考察中">考察中</option>
+          <option value="已签约">已签约</option>
+          <option value="完成">完成</option>
+        </select>
+        <button class="btn btn-sm btn-danger" onclick="delClient(${i})" style="margin-left:4px">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addClient(){
+  const name = document.getElementById('clientName').value.trim();
+  if(!name){ alert('请输入客户姓名'); return; }
+  DB.dubaiClients.push({
+    name,
+    type: document.getElementById('clientType').value,
+    status: document.getElementById('clientStatus').value,
+    note: document.getElementById('clientNote').value.trim(),
+    date: todayStr()
+  });
+  document.getElementById('clientName').value='';
+  document.getElementById('clientNote').value='';
+  saveDB();
+  renderClients();
+}
+
+function updateClientStatus(i, status){
+  if(!status) return;
+  DB.dubaiClients[i].status = status;
+  saveDB();
+  renderClients();
+}
+
+function delClient(i){
+  DB.dubaiClients.splice(i,1);
+  saveDB();
+  renderClients();
+}
+
+// === 业务策略 ===
+function renderStrategy(){
+  document.getElementById('dubaiStrategy').innerHTML = `
+    <div style="font-size:13px;line-height:1.8">
+      <b>🎯 你的核心定位</b>
+      <p style="margin:4px 0 8px;color:var(--primary)">迪拜教育+安居一站式顾问 —— 帮中国家庭解决"去迪拜"这件事的全链条问题</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+        <div class="warn-box" style="border-left-color:var(--primary)">
+          <b>优势1：在地服务</b><br><span style="font-size:12px">你人在迪拜，能提供接机、看学校、租房、安家等落地服务。国内中介做不了这些。</span>
+        </div>
+        <div class="warn-box" style="border-left-color:var(--green)">
+          <b>优势2：房产资源</b><br><span style="font-size:12px">老公和婆婆做房地产，你有天然的房源信息和交易流程知识。教育+房产是强关联需求。</span>
+        </div>
+        <div class="warn-box" style="border-left-color:var(--orange)">
+          <b>优势3：留学专业</b><br><span style="font-size:12px">大公司留学咨询经验，懂院校、懂签证、懂家长焦虑。专业能力是你的基本盘。</span>
+        </div>
+        <div class="warn-box" style="border-left-color:var(--pink)">
+          <b>优势4：亲身经历</b><br><span style="font-size:12px">你自己在迪拜生活工作，是活生生的成功案例。家长最信的就是"过来人"的经验。</span>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <b>📈 收入模型</b>
+        <table class="data-table" style="font-size:12px;margin-top:8px">
+          <thead><tr><th>服务项目</th><th>收费参考</th><th>频次预估</th><th>月收入预估</th></tr></thead>
+          <tbody>
+            <tr><td>留学选校方案</td><td>3,000-5,000 CNY/单</td><td>2-4单/月</td><td>6,000-20,000</td></tr>
+            <tr><td>全程申请服务</td><td>15,000-30,000 CNY/单</td><td>1-2单/月</td><td>15,000-60,000</td></tr>
+            <tr><td>学校考察团</td><td>5,000-10,000 CNY/人</td><td>2-5人/月</td><td>10,000-50,000</td></tr>
+            <tr><td>房产佣金分成</td><td>1-3%交易额</td><td>1-2套/月</td><td>20,000-100,000</td></tr>
+            <tr><td>落地安家服务</td><td>5,000-10,000 CNY/次</td><td>1-2次/月</td><td>5,000-20,000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderDubaiDashboard(){
+  const clients = DB.dubaiClients || [];
+  const signed = clients.filter(c=>c.status==='已签约').length;
+  const inProgress = clients.filter(c=>['方案中','考察中'].includes(c.status)).length;
+  document.getElementById('dubaiDashboard').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+      <div class="stat-card"><div class="stat-val">${clients.length}</div><div class="stat-label">总客户数</div></div>
+      <div class="stat-card"><div class="stat-val">${inProgress}</div><div class="stat-label">跟进中</div></div>
+      <div class="stat-card"><div class="stat-val">${signed}</div><div class="stat-label">已签约</div></div>
+      <div class="stat-card"><div class="stat-val">${DB.dubaiContent?.length||0}</div><div class="stat-label">内容创作数</div></div>
+    </div>`;
+}
+
+function renderPlan60(){
+  document.getElementById('dubaiPlan60').innerHTML = `
+    <div style="font-size:13px;line-height:2">
+      <b>第1-2周：基础搭建期</b>
+      <ul style="margin:2px 0 8px 16px;font-size:12px">
+        <li>✅ 整理迪拜学校数据库（已在工作台中）</li>
+        <li>📝 注册新小红书账号，完善个人简介为"迪拜在地教育顾问"</li>
+        <li>📝 撰写10篇干货草稿（学校介绍、费用对比、签证流程等）</li>
+        <li>📝 联系1-2家国内留学公司，洽谈落地服务合作</li>
+      </ul>
+      <b>第3-4周：内容输出期</b>
+      <ul style="margin:2px 0 8px 16px;font-size:12px">
+        <li>📱 每天发布1篇小红书干货（从选题库选）</li>
+        <li>📱 同步开通抖音号，拍5-10条迪拜校园/生活短视频</li>
+        <li>🤝 混入3-5个迪拜华人微信群，先提供免费咨询建立信任</li>
+      </ul>
+      <b>第5-6周：获客转化期</b>
+      <ul style="margin:2px 0 8px 16px;font-size:12px">
+        <li>🎯 主动私信在小红书咨询迪拜留学的用户</li>
+        <li>🎯 在迪拜华人社群分享学校选择经验</li>
+        <li>📊 整理客户跟进表，开始服务第一批客户</li>
+      </ul>
+      <b>第7-8周：模式验证期</b>
+      <ul style="margin:2px 0 8px 16px;font-size:12px">
+        <li>💰 完成至少1-2单付费服务</li>
+        <li>📈 复盘内容数据，优化选题方向</li>
+        <li>🏠 和老公一起实地考察学区房，积累素材</li>
+        <li>🎉 制定下一阶段增长计划</li>
+      </ul>
+    </div>`;
+}
+
+// === 原有功能保持 ===
+function renderDubai(){
+  const date = document.getElementById('dubaiDate').value || todayStr();
+  document.getElementById('dubaiDate').value = date;
+  const news = DB.dubaiNews.filter(n=>n.date===date).reverse();
+  const list = document.getElementById('newsList');
+  list.innerHTML='';
+  if(news.length===0) list.innerHTML='<p style="color:var(--text2);font-size:13px;padding:8px">当日无资讯，手动添加或使用AI整理</p>';
+  news.forEach(n=>{
+    const div=document.createElement('div');
+    div.className='news-item';
+    div.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div>
+          <span class="source ${n.source==='xhs'?'source-xhs':'source-dy'}">${n.source==='xhs'?'小红书':n.source==='dy'?'抖音':'其他'}</span>
+          <span style="font-weight:600;margin-left:6px">${n.title}</span>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="delNews('${n.id}')">✕</button>
+      </div>
+      ${n.link?`<a href="${n.link}" target="_blank" style="font-size:12px;color:var(--primary);word-break:break-all">${n.link}</a>`:''}`;
+    list.appendChild(div);
+  });
+  renderComplianceGuide();
+}
+
+function addNews(){
+  const source = document.getElementById('newsSource').value;
+  const title = document.getElementById('newsTitle').value.trim();
+  const link = document.getElementById('newsLink').value.trim();
+  if(!title){ alert('请输入标题'); return; }
+  DB.dubaiNews.push({id:uid(), source, title, link, date:document.getElementById('dubaiDate').value||todayStr()});
+  document.getElementById('newsTitle').value='';
+  document.getElementById('newsLink').value='';
+  saveDB();
+  renderDubai();
+}
+
+function delNews(id){
+  DB.dubaiNews = DB.dubaiNews.filter(n=>n.id!==id);
+  saveDB();
+  renderDubai();
+}
+
+function checkContent(){
+  const platform = document.getElementById('contentPlatform').value;
+  const title = document.getElementById('contentTitle').value;
+  const body = document.getElementById('contentBody').value;
+  const text = title + body;
+  const result = document.getElementById('contentResult');
+  const violations = [];
+  const banned = ['加微信','加v','私聊','代写','代考','包过','保过','签证包过','100%录取','保录','内部名额','代办签证','假学历','伪造','挂靠','水硕','野鸡大学','黑中介','最好','第一','顶级','最强','绝对','保证','承诺','官方合作','独家'];
+  banned.forEach(w=>{ if(text.includes(w)) violations.push(w); });
+  if(/(最|第一|顶级|最强|绝对|100%|包过|保过|保证|承诺)/.test(text)) violations.push('夸张/绝对化用语');
+  if(/(微信|v信|qq|电话|私聊|加我|咨询)/.test(text)) violations.push('引流/站外联系方式');
+  let html = '<div class="warn-box">';
+  if(violations.length>0){
+    html += `<p style="font-weight:600;color:var(--pink)">⚠️ 发现 ${violations.length} 处潜在风险：</p><ul style="margin:8px 0 0 16px;font-size:13px">`;
+    violations.forEach(v=> html += `<li>${v}</li>`);
+    html += '</ul>';
+    html += `<p style="margin-top:8px;font-size:13px">建议修改后再发布。${platform==='xhs'?'小红书对引流和绝对化用语审核严格，容易限流。':'抖音对导流和虚假宣传审核严格，容易被下架。'}</p>`;
+  }else{
+    html += `<p style="font-weight:600;color:var(--green)">✅ 内容检查通过，无明显违规风险。</p>`;
+    html += `<p style="font-size:13px;margin-top:4px">小建议：${platform==='xhs'?'小红书偏好真实体验分享+精美图片，标题可用emoji吸引点击。':'抖音偏好15-60秒短视频，开头3秒抓住眼球，字幕清晰。'}</p>`;
+  }
+  html += '</div>';
+  result.innerHTML = html;
+  DB.dubaiContent.push({id:uid(), platform, title, body, date:todayStr(), violations});
+  saveDB();
+}
+
+function renderComplianceGuide(){
+  const div = document.getElementById('complianceGuide');
+  div.innerHTML = `
+    <div class="warn-box" style="margin-bottom:8px">
+      <b>📌 小红书违规规避要点</b>
+      <ul style="margin:6px 0 0 16px;font-size:13px;line-height:1.8">
+        <li>禁止站外引流：不要出现"加微信""私信""v"等字眼，可用"主页""收藏夹"代替</li>
+        <li>禁止绝对化用语：避免"最好""第一""100%""保过"等词</li>
+        <li>禁止虚假宣传：不要承诺"包录取""保签证""官方合作"等无法保证的内容</li>
+        <li>图片需原创或授权，不要直接搬运他人图文</li>
+        <li>留学中介类内容需标注"个人经验分享"，避免被判定为商业营销</li>
+        <li>避免涉及政治、宗教敏感话题</li>
+        <li>标题不要过度夸张或制造焦虑（如"不看后悔""震惊"）</li>
+      </ul>
+    </div>
+    <div class="warn-box" style="border-left-color:var(--pink)">
+      <b>📌 抖音违规规避要点</b>
+      <ul style="margin:6px 0 0 16px;font-size:13px;line-height:1.8">
+        <li>禁止导流：不要在视频/简介出现微信号、二维码、外部链接</li>
+        <li>禁止虚假承诺："保过""包录取""内部名额"等均违规</li>
+        <li>视频画面不要出现其他平台水印（如小红书logo）</li>
+        <li>不要搬运他人视频，坚持原创</li>
+        <li>避免敏感词："移民""签证包过""野鸡大学"等</li>
+        <li>不要在评论区引导加微信，会被系统识别限流</li>
+        <li>留学咨询类账号建议入驻"企业号"或"教育资质号"</li>
+      </ul>
+    </div>`;
+}
+
+// ===================== AI 浮窗 =====================
+function toggleAIPanel(){
+  document.getElementById('aiPanel').classList.toggle('show');
+}
+function parseAIInput(){
+  const text = document.getElementById('aiInput').value.trim();
+  if(!text) return;
+  // 识别意图
+  // 运动
+  if(/(跑步|健身|骑行|瑜伽|散步|运动)/.test(text)){
+    const durMatch = text.match(/(\d+)\s*(分钟|分|min)/);
+    const calMatch = text.match(/(\d+)\s*(千卡|卡|kcal|cal)/i);
+    const dur = durMatch?parseInt(durMatch[1]):30;
+    const cal = calMatch?parseInt(calMatch[1]):Math.round(dur*5);
+    let type='散步';
+    if(/跑步|健身/.test(text)) type='健身';
+    else if(/骑行|骑车/.test(text)) type='骑行';
+    else if(/瑜伽/.test(text)) type='瑜伽';
+    else if(/散步|走路/.test(text)) type='散步';
+    DB.sports.push({id:uid(), type, duration:dur, calories:cal, date:todayStr(), time:Date.now()});
+    saveDB(); renderSport();
+    showAIResult(`✅ 已记录运动：${type} ${dur}分钟，消耗${cal}千卡`);
+  }
+  // 支出
+  else if(/(花|买|支出|消费|用了)/.test(text)){
+    const amtMatch = text.match(/(\d+(?:\.\d+)?)\s*(块|元|迪拉姆|AED|aed|人民币|CNY|cny)/);
+    if(amtMatch){
+      const amt = parseFloat(amtMatch[1]);
+      const isAED = /迪拉姆|AED|aed/.test(amtMatch[2]);
+      DB.money.push({id:uid(), type:'expense', cat:'其他', amount:amt, currency:isAED?'AED':'CNY', note:text.slice(0,20), date:todayStr()});
+      saveDB(); renderMoney();
+      showAIResult(`✅ 已记录支出：${amt} ${isAED?'AED':'CNY'} - ${text.slice(0,20)}`);
+    }else{
+      showAIResult('⚠️ 未识别金额，请如"花了50块"');
+    }
+  }
+  // 收入
+  else if(/(收入|工资|收到|赚了|到账)/.test(text)){
+    const amtMatch = text.match(/(\d+(?:\.\d+)?)\s*(块|元|迪拉姆|AED|aed|人民币|CNY|cny)/);
+    if(amtMatch){
+      const amt = parseFloat(amtMatch[1]);
+      const isAED = /迪拉姆|AED|aed/.test(amtMatch[2]);
+      DB.money.push({id:uid(), type:'income', cat:'工资', amount:amt, currency:isAED?'AED':'CNY', note:text.slice(0,20), date:todayStr()});
+      saveDB(); renderMoney();
+      showAIResult(`✅ 已记录收入：${amt} ${isAED?'AED':'CNY'}`);
+    }else{
+      showAIResult('⚠️ 未识别金额');
+    }
+  }
+  // 心情
+  else if(/(心情|开心|高兴|难过|生气|沮丧|一般)/.test(text)){
+    let mood=3;
+    if(/开心|高兴|好|棒|爽/.test(text)) mood=5;
+    else if(/不错|还行/.test(text)) mood=4;
+    else if(/一般|普通/.test(text)) mood=3;
+    else if(/难过|低落|郁闷/.test(text)) mood=2;
+    else if(/伤心|哭|痛/.test(text)) mood=1;
+    else if(/生气|愤怒|气死/.test(text)) mood=0;
+    DB.moods[todayStr()] = {mood, text, time:Date.now()};
+    saveDB(); renderMood(); renderMoodChart(); renderMoodHistory();
+    const emojis=['😡','😢','🙁','😐','🙂','😀'];
+    showAIResult(`✅ 已记录心情：${emojis[mood]} ${text}`);
+  }
+  // 待办
+  else if(/(待办|任务|要做|记得|提醒|计划)/.test(text)){
+    if(!DB.todos[todayStr()]) DB.todos[todayStr()]=[];
+    DB.todos[todayStr()].push({id:uid(), text, priority:'mid', done:false, pomodoros:0});
+    saveDB(); renderTodos();
+    showAIResult(`✅ 已添加待办：${text}`);
+  }
+  else{
+    showAIResult('⚠️ 未识别意图，试试"跑步30分钟""花了50块""心情很好"');
+  }
+  document.getElementById('aiInput').value='';
+}
+function showAIResult(msg){
+  // 临时显示在AI面板
+  const hint = document.querySelector('.ai-hint');
+  hint.textContent = msg;
+  hint.style.color = msg.includes('✅')?'var(--green)':'var(--orange)';
+  setTimeout(()=>{
+    hint.style.color='';
+    hint.textContent='支持识别：待办、支出、收入、运动、心情、读书、旅行等';
+  },5000);
+}
+
+// ===================== 周度数据分析 =====================
+function generateWeekly(){
+  const wrap = document.getElementById('weeklyReport');
+  const wr = weekRange(new Date());
+  // 各模块统计
+  const pomoCount = DB.pomodoros.filter(p=>{const pd=new Date(p.date);return pd>=wr.start&&pd<=wr.end;}).length;
+  const todoDone = Object.entries(DB.todos).filter(([d,todos])=>{
+    const pd=new Date(d); return pd>=wr.start&&pd<=wr.end && todos.some(t=>t.done);
+  }).reduce((s,[d,todos])=>s+todos.filter(t=>t.done).length,0);
+  const moneyIn = DB.money.filter(m=>m.type==='income'&&new Date(m.date)>=wr.start&&new Date(m.date)<=wr.end).reduce((s,m)=>s+m.amount,0);
+  const moneyOut = DB.money.filter(m=>m.type==='expense'&&new Date(m.date)>=wr.start&&new Date(m.date)<=wr.end).reduce((s,m)=>s+m.amount,0);
+  const sportCount = DB.sports.filter(s=>new Date(s.date)>=wr.start&&new Date(s.date)<=wr.end).length;
+  const sportCal = DB.sports.filter(s=>new Date(s.date)>=wr.start&&new Date(s.date)<=wr.end).reduce((s,x)=>s+x.calories,0);
+  const moodDays = Object.entries(DB.moods).filter(([d])=>{const pd=new Date(d);return pd>=wr.start&&pd<=wr.end;});
+  const avgMood = moodDays.length? (moodDays.reduce((s,[,m])=>s+m.mood,0)/moodDays.length).toFixed(1):'无';
+  const booksReading = DB.books.filter(b=>!b.done).length;
+  const ieltsAll = ['speaking','listening','reading','writing'].flatMap(s=>DB.ielts[s]);
+  const ieltsDone = ieltsAll.filter(t=>t.done).length;
+  const foodDays = Object.entries(DB.foods).filter(([d])=>{const pd=new Date(d);return pd>=wr.start&&pd<=wr.end;});
+  const avgFoodCal = foodDays.length? Math.round(foodDays.reduce((s,[,fs])=>s+fs.reduce((ss,f)=>ss+(f.cal||0),0),0)/foodDays.length):0;
+  const newsCount = DB.dubaiNews.filter(n=>new Date(n.date)>=wr.start&&new Date(n.date)<=wr.end).length;
+
+  const emojis=['😡','😢','🙁','😐','🙂','😀'];
+  const moodText = avgMood!=='无' ? emojis[Math.round(parseFloat(avgMood))] : '—';
+  const ieltsTotal = ieltsAll.length;
+  const ieltsRate = ieltsTotal ? Math.round(ieltsDone/ieltsTotal*100) : 0;
+  const dateStr = `${fmtDate(wr.start)} ~ ${fmtDate(wr.end)}`;
+
+  // AI洞察建议
+  let insights = [];
+  if(pomoCount < 5) insights.push('💡 本周专注次数偏少，建议每天至少2个番茄钟，提升时间利用率。');
+  else insights.push('🎉 本周专注表现不错，保持节奏！');
+  if(sportCount < 3) insights.push('💪 本周运动不足3次，建议增加运动频率，保持身体健康。');
+  else insights.push('🏃 运动打卡坚持得好，继续保持！');
+  if(moneyOut > moneyIn) insights.push(`💰 本周支出(${moneyOut})大于收入(${moneyIn})，注意控制开支。`);
+  else insights.push('💰 本周收支状况良好。');
+  if(avgMood!=='无' && parseFloat(avgMood) < 3) insights.push('😢 本周心情偏低，建议多运动、多社交、保证睡眠。');
+  else if(avgMood!=='无') insights.push('😊 本周心情不错，继续保持积极心态！');
+  if(ieltsTotal > 0 && ieltsRate < 50) insights.push('💜 雅思学习进度需加快，建议每天固定时间段学习。');
+  if(avgFoodCal > 0 && avgFoodCal > 2500) insights.push('📷 本周饮食热量偏高，增肌期注意控制脂肪摄入。');
+  if(newsCount < 3) insights.push('🕌 迪拜留学资讯收集较少，建议每日浏览小红书和抖音获取素材。');
+
+  let html = `
+    <div class="card" style="background:linear-gradient(135deg,rgba(123,47,247,0.06),rgba(175,82,222,0.06))">
+      <div class="card-title">📊 ${dateStr} 周度报告</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+        <div class="stat-card"><div class="stat-value" style="color:var(--primary)">${pomoCount}</div><div class="stat-label">🗒️ 专注次数</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--green)">${todoDone}</div><div class="stat-label">✅ 待办完成</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--pink)">${moneyOut}</div><div class="stat-label">🧾 本周支出</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--green)">${moneyIn}</div><div class="stat-label">💰 本周收入</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--green)">${sportCount}</div><div class="stat-label">🎾 运动次数</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--orange)">${sportCal}</div><div class="stat-label">🔥 运动消耗</div></div>
+        <div class="stat-card"><div class="stat-value" style="font-size:28px">${moodText}</div><div class="stat-label">📝 平均心情</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--purple)">${ieltsRate}%</div><div class="stat-label">💜 雅思完成率</div></div>
+        <div class="stat-card"><div class="stat-value">${avgFoodCal}</div><div class="stat-label">📷 日均热量</div></div>
+        <div class="stat-card"><div class="stat-value" style="color:var(--cyan)">${newsCount}</div><div class="stat-label">🕌 资讯收集</div></div>
+      </div>
+    </div>
+    <div class="card" style="background:linear-gradient(135deg,rgba(52,199,89,0.06),rgba(90,200,250,0.06))">
+      <div class="card-title">🤖 AI 洞察建议</div>
+      <div style="font-size:14px;line-height:2">
+        ${insights.map(i=>`<p style="margin-bottom:4px">${i}</p>`).join('')}
+      </div>
+      <div style="margin-top:16px;padding:12px;background:rgba(123,47,247,0.06);border-radius:10px;font-size:13px;line-height:1.8;color:var(--text)">
+        <b>📋 综合建议</b><br>
+        ${pomoCount>=5 && sportCount>=3 && ieltsRate>=50 ? '本周整体表现优秀，各模块均有推进，继续维持当前节奏！' : '本周部分模块有待加强，建议下周制定每日计划，均衡推进各模块目标。'}
+        ${moneyOut > moneyIn ? '财务方面需注意控制支出。' : '财务状况良好。'}
+        ${avgMood!=='无' && parseFloat(avgMood) >= 4 ? '心情状态积极，是高效产出的好状态。' : ''}
+      </div>
+    </div>
+  `;
+  wrap.innerHTML = html;
+}
+
+// ===================== 初始化 =====================
+function init(){
+  loadDB();
+  initMoneyCats();
+  // 设置日期默认值
+  const today = todayStr();
+  const ids = ['moneyDate','moodDate','foodDate','dubaiDate'];
+  ids.forEach(id=>{ const el=document.getElementById(id); if(el) el.value=today; });
+  // 渲染
+  renderTodos();
+  renderFocusChart();
+  renderMoney();
+  renderSport();
+  renderMood();
+  renderMoodChart();
+  renderMoodHistory();
+  renderBooks();
+  renderTravels();
+  renderIeltsTasks();
+  renderIeltsResources();
+  renderFood();
+  renderDubai();
+  // 自动生成今日雅思计划
+  generateIeltsPlan();
+  // 初始化番茄画布
+  initSunCanvas();
+}
+
+// 启动
+window.addEventListener('DOMContentLoaded', init);
+
+// ===================== PWA Service Worker =====================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(reg => {
+      console.log('[PWA] Service Worker registered:', reg.scope);
+    }).catch(err => {
+      console.warn('[PWA] Service Worker registration failed:', err);
+    });
+  });
+}
+
+// PWA 安装提示（Android Chrome）
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // 首次访问时延迟显示安装提示
+  setTimeout(() => {
+    showInstallBanner();
+  }, 3000);
+});
+
+function showInstallBanner() {
+  if (!deferredPrompt) return;
+  const banner = document.createElement('div');
+  banner.id = 'pwaInstallBanner';
+  banner.style.cssText = `
+    position:fixed; bottom:0; left:0; right:0; background:#fff; padding:16px 20px;
+    box-shadow:0 -4px 20px rgba(0,0,0,0.15); z-index:9999; display:flex;
+    align-items:center; gap:12px; font-size:14px; animation:slideUp 0.3s ease;
+  `;
+  banner.innerHTML = `
+    <img src="/icon-192.png" style="width:48px;height:48px;border-radius:12px">
+    <div style="flex:1">
+      <div style="font-weight:600">Titi每日工作台</div>
+      <div style="font-size:12px;color:var(--text2)">添加到主屏幕，像App一样使用</div>
+    </div>
+    <button id="installBtn" style="
+      background:var(--primary);color:#fff;border:none;border-radius:10px;
+      padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer
+    ">安装</button>
+    <button id="dismissBtn" style="
+      background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:4px
+    ">✕</button>
+  `;
+  document.body.appendChild(banner);
+
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      console.log('[PWA] User response:', outcome);
+      deferredPrompt = null;
+    }
+    banner.remove();
+  });
+  document.getElementById('dismissBtn').addEventListener('click', () => {
+    banner.remove();
+  });
+
+  // 添加动画样式
+  const style = document.createElement('style');
+  style.textContent = '@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}';
+  document.head.appendChild(style);
+}
+
+// iOS Safari 添加到主屏幕引导提示
+function showIOSGuide() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  if (!isIOS || isStandalone) return;
+  // 检查是否已经显示过
+  if (localStorage.getItem('titi_ios_guide_shown')) return;
+  setTimeout(() => {
+    const guide = document.createElement('div');
+    guide.id = 'iosGuide';
+    guide.style.cssText = `
+      position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+      background:#1c1c1e; color:#fff; padding:12px 20px; border-radius:12px;
+      font-size:13px; z-index:9999; white-space:nowrap; text-align:center;
+      box-shadow:0 4px 16px rgba(0,0,0,0.3); animation:fadeIn 0.3s ease;
+    `;
+    guide.innerHTML = '📱 点击 <b>分享</b> 按钮 → <b>添加到主屏幕</b>';
+    document.body.appendChild(guide);
+
+    const arrowStyle = document.createElement('style');
+    arrowStyle.textContent = '@keyframes fadeIn{from{opacity:0}to{opacity:1}}';
+    document.head.appendChild(arrowStyle);
+
+    setTimeout(() => { guide.remove(); }, 5000);
+    localStorage.setItem('titi_ios_guide_shown', '1');
+  }, 2000);
+}
+window.addEventListener('load', showIOSGuide);
+
+// PWA 更新提示
+let swRegistration;
+navigator.serviceWorker?.ready.then(reg => {
+  swRegistration = reg;
+  reg.addEventListener('updatefound', () => {
+    const newWorker = reg.installing;
+    newWorker.addEventListener('statechange', () => {
+      if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+        // 有新版本可用
+        const updateBanner = document.createElement('div');
+        updateBanner.style.cssText = `
+          position:fixed; top:0; left:0; right:0; background:var(--primary); color:#fff;
+          padding:12px 20px; text-align:center; z-index:9999; font-size:14px;
+          animation:slideDown 0.3s ease;
+        `;
+        updateBanner.innerHTML = `
+          有新版本可用 
+          <button id="updateBtn" style="
+            background:#fff;color:var(--primary);border:none;border-radius:6px;
+            padding:4px 12px;margin-left:8px;font-weight:600;cursor:pointer
+          ">立即更新</button>
+        `;
+        document.body.appendChild(updateBanner);
+        document.getElementById('updateBtn').addEventListener('click', () => {
+          newWorker.postMessage({ action: 'skipWaiting' });
+          window.location.reload();
+        });
+      }
+    });
+  });
+});
+
+// 监听 SW 消息
+navigator.serviceWorker?.addEventListener('message', event => {
+  if (event.data?.action === 'reload') {
+    window.location.reload();
+  }
+});
+</script>
+</body>
+</html>
